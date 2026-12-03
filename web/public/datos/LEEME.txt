@@ -1,0 +1,3 @@
+Ponga aquí las capas exportadas de QGIS en GeoJSON (EPSG:4326):
+senderos.geojson, edificios.geojson, areas_verdes.geojson, canchas.geojson, parqueos.geojson
+Si esta carpeta está vacía, la app descarga el campus de OpenStreetMap.
