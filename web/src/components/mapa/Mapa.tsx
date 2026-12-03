@@ -154,12 +154,14 @@ export default function Mapa(p: Props) {
   useEffect(() => {
     const map = mapa.current
     if (!listo || !map) return
-    map.setLayoutProperty('r-esri', 'visibility', estilo === 'calles' ? 'none' : 'visible')
+    for (const id of ['r-esri', 'r-esri-ciudad']) map.setLayoutProperty(id, 'visibility', estilo === 'calles' ? 'none' : 'visible')
     map.setLayoutProperty('r-osm', 'visibility', estilo === 'calles' ? 'visible' : 'none')
     map.setLayoutProperty('r-etiquetas', 'visibility', estilo === 'noche' ? 'visible' : 'none')
-    map.setPaintProperty('r-esri', 'raster-brightness-max', estilo === 'noche' ? 0.42 : 1)
-    map.setPaintProperty('r-esri', 'raster-saturation', estilo === 'noche' ? -0.45 : 0)
-    map.setPaintProperty('r-esri', 'raster-contrast', estilo === 'noche' ? 0.15 : 0)
+    for (const id of ['r-esri', 'r-esri-ciudad']) {
+      map.setPaintProperty(id, 'raster-brightness-max', estilo === 'noche' ? 0.42 : 1)
+      map.setPaintProperty(id, 'raster-saturation', estilo === 'noche' ? -0.45 : 0)
+      map.setPaintProperty(id, 'raster-contrast', estilo === 'noche' ? 0.15 : 0)
+    }
   }, [listo, estilo])
 
   useEffect(() => {

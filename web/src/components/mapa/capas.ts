@@ -10,10 +10,19 @@ export const VACIA: FeatureCollection = { type: 'FeatureCollection', features: [
 export const ESTILO_BASE: maplibregl.StyleSpecification = {
   version: 8,
   sources: {
+    // Fuera de la ciudad (sedes de provincia) Esri no tiene fotos más allá del zoom 17 y
+    // devuelve "Map data not yet available". Por eso hay dos fuentes con la misma imagen:
+    // - esri: todo el mundo hasta el zoom 17; más cerca se amplía esa misma foto.
+    // - esri-ciudad: solo Santa Cruz de la Sierra (bounds), con detalle hasta el zoom 19.
     esri: {
-      type: 'raster', tileSize: 256, maxzoom: 19,
+      type: 'raster', tileSize: 256, maxzoom: 17,
       tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
       attribution: 'Imágenes © Esri, Maxar, Earthstar Geographics',
+    },
+    'esri-ciudad': {
+      type: 'raster', tileSize: 256, minzoom: 17, maxzoom: 19,
+      bounds: [-63.30, -17.90, -63.08, -17.70],
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
     },
     etiquetas: {
       type: 'raster', tileSize: 256,
@@ -30,6 +39,7 @@ export const ESTILO_BASE: maplibregl.StyleSpecification = {
   layers: [
     { id: 'fondo', type: 'background', paint: { 'background-color': '#0b1220' } },
     { id: 'r-esri', type: 'raster', source: 'esri' },
+    { id: 'r-esri-ciudad', type: 'raster', source: 'esri-ciudad', minzoom: 17 },
     { id: 'r-osm', type: 'raster', source: 'osm', layout: { visibility: 'none' } },
     { id: 'r-etiquetas', type: 'raster', source: 'etiquetas' },
   ],
