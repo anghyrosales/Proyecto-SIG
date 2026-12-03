@@ -170,7 +170,7 @@ export default function App() {
           borrador={edicion.borrador} onMoverBorrador={edicion.setBorrador}
         />
         <Leyenda capas={capas} />
-        <EstadoBase estado={datos.estadoBase} error={datos.errorBase} base={datos.base} onActualizar={() => datos.traerBase(true)} />
+        <EstadoBase estado={datos.estadoBase} error={datos.errorBase} base={datos.base} onActualizar={() => datos.traerBase(true)} avisar={avisar} />
         <AvisoModo
           modo={modo} sigla={siglaPendiente} onGps={edicion.marcarConGps}
           onCancelar={() => { setModo(null); edicion.setUnidadPendiente(null) }}

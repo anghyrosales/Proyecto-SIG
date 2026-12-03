@@ -1,3 +1,9 @@
-Ponga aquí las capas exportadas de QGIS en GeoJSON (EPSG:4326):
-senderos.geojson, edificios.geojson, areas_verdes.geojson, canchas.geojson, parqueos.geojson
-Si esta carpeta está vacía, la app descarga el campus de OpenStreetMap.
+Mapa base del campus (lo que se dibuja debajo de los datos de la base).
+
+La app busca, en este orden:
+ 1) Capas exportadas de QGIS en GeoJSON (EPSG:4326):
+    senderos.geojson, edificios.geojson, areas_verdes.geojson, canchas.geojson, parqueos.geojson
+ 2) campus-base.json: la "foto fija" de OpenStreetMap guardada en el proyecto.
+    Se crea con "npm run dev" -> botón "📌 Guardar como foto fija" (abajo del mapa).
+ 3) La copia guardada en el navegador.
+ 4) Si no hay nada, la descarga de OpenStreetMap en vivo.

@@ -24,6 +24,8 @@ export interface PropOsmVia { osm_id: string; nombre: string | null; highway: st
 
 export interface Base {
   fuente: 'qgis' | 'osm' | 'ninguna'
+  /** 'foto' = archivo guardado en el proyecto; 'cache' = copia del navegador; 'vivo' = recién descargado. */
+  origen?: 'foto' | 'cache' | 'vivo'
   descargado?: string
   edificios: FeatureCollection<Polygon, PropOsmEdificio>
   areas: FeatureCollection<Polygon, PropOsmArea>
@@ -181,4 +183,15 @@ export function agregarPoligono(base: Base, id: string, t: Record<string, string
   }
   const clase = claseArea(t)
   if (clase) base.areas.features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [a] }, properties: { osm_id: id, nombre, clase, area_m2: area } })
+}
+
+/** Redondea las coordenadas a 6 decimales (~10 cm): la foto fija ocupa menos sin perder precisión útil. */
+export function compactar(b: Base): Base {
+  const r = (c: Position): Position => [Math.round(c[0] * 1e6) / 1e6, Math.round(c[1] * 1e6) / 1e6]
+  return {
+    ...b,
+    edificios: { ...b.edificios, features: b.edificios.features.map((f) => ({ ...f, geometry: { ...f.geometry, coordinates: f.geometry.coordinates.map((a) => a.map(r)) } })) },
+    areas: { ...b.areas, features: b.areas.features.map((f) => ({ ...f, geometry: { ...f.geometry, coordinates: f.geometry.coordinates.map((a) => a.map(r)) } })) },
+    vias: { ...b.vias, features: b.vias.features.map((f) => ({ ...f, geometry: { ...f.geometry, coordinates: f.geometry.coordinates.map(r) } })) },
+  }
 }

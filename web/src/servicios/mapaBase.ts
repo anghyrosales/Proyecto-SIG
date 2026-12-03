@@ -6,7 +6,7 @@
 //     o si el usuario pide actualizar.
 import type { FeatureCollection } from 'geojson'
 import {
-  agregarPoligono, consultaOverpass, desdeOverpass, facultadDeNombre, largo, PEATONAL, vacia,
+  agregarPoligono, compactar, consultaOverpass, desdeOverpass, facultadDeNombre, largo, PEATONAL, vacia,
   type Base, type FacultadRef,
 } from '../lib/osm'
 
@@ -82,23 +82,55 @@ async function desdeQgis(facs: FacultadRef[]): Promise<Base | null> {
 
 /* ------------------------------- carga ----------------------------------- */
 
+const ARCHIVO_FOTO = 'datos/campus-base.json'
+
+/** Recalcula la facultad propuesta de cada edificio (por si cambiaron las siglas en la base). */
+function reproponer(b: Base, facs: FacultadRef[]): Base {
+  for (const f of b.edificios.features) f.properties.facultad = facultadDeNombre(f.properties.nombre, facs)
+  return b
+}
+
+async function leerFoto(): Promise<Base | null> {
+  try {
+    const r = await fetch(`${import.meta.env.BASE_URL}${ARCHIVO_FOTO}`)
+    if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) return null
+    const b = (await r.json()) as Base
+    return b?.edificios?.type === 'FeatureCollection' ? { ...b, origen: 'foto' } : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Mapa base del campus. forzar = descargar de OpenStreetMap aunque haya foto fija
+ * o caché (botón ↻). La descarga en vivo queda en la caché del navegador.
+ */
 export async function cargarBase(facs: FacultadRef[], forzar = false): Promise<Base> {
   const qgis = await desdeQgis(facs)
   if (qgis) return qgis
   if (!forzar) {
+    const foto = await leerFoto()
+    if (foto) return reproponer(foto, facs)
     try {
       const c = localStorage.getItem(CLAVE_CACHE)
-      if (c) {
-        const b = JSON.parse(c) as Base
-        // recalcula la facultad propuesta por si cambiaron las siglas
-        for (const f of b.edificios.features) f.properties.facultad = facultadDeNombre(f.properties.nombre, facs)
-        return b
-      }
-    } catch { /* caché dañada */ }
+      if (c) return reproponer({ ...(JSON.parse(c) as Base), origen: 'cache' }, facs)
+    } catch { /* caché dañada: se vuelve a descargar */ }
   }
-  const b = await descargarOverpass(facs)
+  const b: Base = { ...compactar(await descargarOverpass(facs)), origen: 'vivo' }
   try { localStorage.setItem(CLAVE_CACHE, JSON.stringify(b)) } catch { /* sin espacio: no se guarda */ }
   return b
+}
+
+/**
+ * Solo con "npm run dev": guarda el mapa base actual como foto fija del proyecto
+ * (web/public/datos/campus-base.json), mediante el complemento de vite.config.ts.
+ */
+export async function guardarFotoFija(b: Base): Promise<string> {
+  const datos: Base = { ...compactar(b), origen: undefined, descargado: b.descargado ?? new Date().toISOString() }
+  const r = await fetch('/__sig/foto-base', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.error ?? `No se pudo guardar (HTTP ${r.status})`)
+  return j.archivo as string
 }
 
 export function descargarComoArchivo(base: Base) {
