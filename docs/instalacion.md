@@ -21,8 +21,10 @@ npm run dev          # abre http://localhost:5173
 | 5 | `supabase/migrations/20261202000001_permisos.sql` | Permisos de lectura para visitantes y de escritura para el equipo. |
 | 6 | `supabase/migrations/20261202000002_edicion.sql` | Funciones para guardar desde la web. |
 | 7 | `supabase/migrations/20261203000000_historial.sql` | Historial de cambios. |
+| 7b | `supabase/migrations/20261203000001_lista_sedes.sql` | Lista de todas las sedes (también las de provincia). |
 | 8 | `supabase/seed/01_facultades.sql` | Las 18 facultades (revisar las siglas marcadas "verificar"). |
 | 9 | `supabase/seed/02_dtic_cpd.sql` | La DTIC y un CPD por facultad. |
+| 10 | `supabase/seed/03_sedes_provinciales.sql` | Sedes de provincia de las Facultades Integrales (Camiri, San Julián, Yapacaní…). |
 
 Todos se pueden volver a ejecutar sin romper nada. Para comprobar que quedó bien, pegar
 `supabase/tests/pruebas.sql` y ejecutarlo: debe terminar con **"OK: todas las pruebas pasaron"**.

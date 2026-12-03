@@ -43,6 +43,12 @@
   position: absolute; z-index: 900; top: 12px; left: 50%; transform: translateX(-50%);
   background: #111827; color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 13px;
 }
+.aviso-elegir:has(.aviso-coord) { border-radius: 14px; text-align: center; }
+.aviso-coord { display: flex; gap: 6px; margin-top: 7px; }
+.aviso-coord .campo { flex: 1; min-width: 230px; padding: 5px 9px; font-size: 12.5px; }
+.aviso-coord .sec { padding: 5px 12px; }
+.aviso-error { margin-top: 5px; color: #fca5a5; font-size: 12px; }
+.campo.invalido { border-color: #f87171; }
 
 /* ---------- MapLibre ---------- */
 .selector-estilo {

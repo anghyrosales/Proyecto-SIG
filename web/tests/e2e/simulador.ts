@@ -17,6 +17,8 @@ export interface LlamadaRpc { funcion: string; cuerpo: Record<string, unknown> }
 /** Prepara la red simulada y devuelve la lista de llamadas RPC que hizo la app. */
 export async function simular(page: Page): Promise<LlamadaRpc[]> {
   const llamadas: LlamadaRpc[] = []
+  // Las pruebas usan sus propios datos ficticios: se ignora la foto fija real del campus.
+  await page.route('**/datos/campus-base.json', (r) => r.fulfill({ status: 404, body: '' }))
   await page.route('**/api/interpreter', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: OVERPASS }))
   // Imágenes del mapa base: un PNG transparente de 1×1 (sin internet en las pruebas).
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')

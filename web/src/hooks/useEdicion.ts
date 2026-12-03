@@ -69,6 +69,18 @@ export function useEdicion(d: Deps) {
       { enableHighAccuracy: true, timeout: 15000 },
     )
   }
+  /** Mueve el punto que se está marcando a unas coordenadas escritas o pegadas. */
+  function irAPunto(ll: LonLat) {
+    setBorrador(ll)
+    d.setFoco({ lon: ll[0], lat: ll[1], zoom: 18, n: Date.now() })
+  }
+  /** En modo "marcar": abre el formulario en las coordenadas pegadas (lugares fuera del campus). */
+  function marcarEnCoordenadas(ll: LonLat) {
+    irAPunto(ll)
+    setEditor({ tipo: 'ambiente', codigo: null })
+    d.setSel(null)
+    d.setModo(null)
+  }
   function marcarConGps() {
     usarGps()
     setEditor({ tipo: 'ambiente', codigo: null })
@@ -135,6 +147,6 @@ export function useEdicion(d: Deps) {
 
   return {
     editor, setEditor, borrador, setBorrador, unidadPendiente, setUnidadPendiente,
-    cerrar, marcarLugar, elegirEdificio, editarLugar, usarGps, marcarConGps, alTocarMapa,
+    cerrar, marcarLugar, elegirEdificio, editarLugar, usarGps, marcarConGps, alTocarMapa, irAPunto, marcarEnCoordenadas,
   }
 }

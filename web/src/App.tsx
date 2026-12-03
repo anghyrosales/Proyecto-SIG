@@ -172,7 +172,7 @@ export default function App() {
         <Leyenda capas={capas} />
         <EstadoBase estado={datos.estadoBase} error={datos.errorBase} base={datos.base} onActualizar={() => datos.traerBase(true)} avisar={avisar} />
         <AvisoModo
-          modo={modo} sigla={siglaPendiente} onGps={edicion.marcarConGps}
+          modo={modo} sigla={siglaPendiente} onGps={edicion.marcarConGps} onCoordenadas={edicion.marcarEnCoordenadas}
           onCancelar={() => { setModo(null); edicion.setUnidadPendiente(null) }}
         />
         {sesion && !edicion.editor && (
@@ -188,7 +188,7 @@ export default function App() {
         {edicion.editor && (
           <PanelEdicion
             capas={capas} base={baseVisible} editor={edicion.editor} borrador={edicion.borrador}
-            unidadPendiente={edicion.unidadPendiente} onUsarGps={edicion.usarGps} onCerrar={edicion.cerrar}
+            unidadPendiente={edicion.unidadPendiente} onUsarGps={edicion.usarGps} onMoverBorrador={edicion.irAPunto} onCerrar={edicion.cerrar}
             onLugarGuardado={(cod, ll) => tras(() => { setSel({ capa: 'ambiente', codigo: cod }); setFoco({ lon: ll[0], lat: ll[1], n: Date.now() }) }, `✓ Guardado: ${cod}`)}
             onLugarBorrado={() => tras(() => setSel(null), '✓ Lugar borrado')}
             onEdificioGuardado={(cod) => tras(() => setSel({ capa: 'edificio', codigo: cod }), `✓ Edificio guardado: ${cod}`)}

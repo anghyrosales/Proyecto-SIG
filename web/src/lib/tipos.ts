@@ -129,6 +129,17 @@ export interface ItemLeyenda {
   orden: number
 }
 
+/** Una sede para los formularios (lista_sedes()), tenga o no polígono. */
+export interface SedeInfo {
+  codigo: string
+  nombre: string
+  tipo: string
+  municipio: string | null
+  lon?: number | null
+  lat?: number | null
+  lugares?: number
+}
+
 export interface Capas {
   sedes: FeatureCollection<MultiPolygon, PropSede>
   edificios: FeatureCollection<MultiPolygon, PropEdificio>
@@ -138,6 +149,8 @@ export interface Capas {
   puntos: FeatureCollection<Point, PropPunto>
   unidades: Unidad[]
   leyenda: ItemLeyenda[]
+  /** Todas las sedes (también las de provincia sin polígono). La agrega cargarCapas(). */
+  sedesLista?: SedeInfo[]
 }
 
 export type CapaSel = 'ambiente' | 'edificio' | 'punto_interes' | 'area' | 'via' | 'sede' | 'osm_edificio' | 'osm_area'

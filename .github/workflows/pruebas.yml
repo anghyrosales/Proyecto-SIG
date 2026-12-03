@@ -44,7 +44,7 @@ jobs:
         run: |
           export PGPASSWORD=postgres
           psql -h localhost -U postgres -d sig_ci -v ON_ERROR_STOP=1 -q -f supabase/tests/preparar-ci.sql
-          for f in supabase/migrations/*.sql supabase/seed/01_facultades.sql supabase/seed/02_dtic_cpd.sql; do
+          for f in supabase/migrations/*.sql supabase/seed/01_facultades.sql supabase/seed/02_dtic_cpd.sql supabase/seed/03_sedes_provinciales.sql; do
             echo "→ $f"
             psql -h localhost -U postgres -d sig_ci -v ON_ERROR_STOP=1 -q -f "$f"
           done

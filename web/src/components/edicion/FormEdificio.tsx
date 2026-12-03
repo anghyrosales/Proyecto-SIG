@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { GRUPO_ID } from '../../config'
 import { aLista, codigoValido } from '../../lib/codigos'
 import { edificioEsDe } from '../../lib/organigrama'
+import { sedesDe } from '../../lib/sedes'
 import type { PropOsmEdificio } from '../../lib/osm'
 import type { Capas, PropEdificio } from '../../lib/tipos'
 import { guardarEdificio } from '../../servicios/edicion'
@@ -93,7 +94,7 @@ export default function FormEdificio(p: {
         </label>
         <label className="etq">Sede
           <select className="campo" value={sede} onChange={(e) => setSede(e.target.value)}>
-            {['CAMPUS', 'CU', 'VALLECITO', 'MUSEO'].map((x) => <option key={x}>{x}</option>)}
+            {sedesDe(p.capas).map((x) => <option key={x.codigo} value={x.codigo}>{x.codigo}{x.municipio && x.tipo === 'sede_provincial' ? ` · ${x.municipio}` : ''}</option>)}
           </select>
         </label>
       </div>

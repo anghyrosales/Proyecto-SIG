@@ -13,6 +13,7 @@ interface Props {
   borrador: LonLat | null
   unidadPendiente: string | null
   onUsarGps: () => void
+  onMoverBorrador: (ll: LonLat) => void
   onCerrar: () => void
   onLugarGuardado: (codigo: string, ll: LonLat) => void
   onLugarBorrado: () => void
@@ -34,7 +35,7 @@ export default function PanelEdicion(p: Props) {
     return (
       <FormAmbiente
         key={editor.codigo ?? 'nuevo'} capas={capas} base={p.base} punto={p.borrador} inicial={ini}
-        unidadInicial={p.unidadPendiente} onUsarGps={p.onUsarGps} onCancelar={p.onCerrar}
+        unidadInicial={p.unidadPendiente} onUsarGps={p.onUsarGps} onMoverPunto={p.onMoverBorrador} onCancelar={p.onCerrar}
         onGuardado={p.onLugarGuardado} onBorrado={p.onLugarBorrado}
       />
     )

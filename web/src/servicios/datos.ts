@@ -6,7 +6,7 @@ import type { LineString } from 'geojson'
 import { supabase } from '../config'
 import { distancia, distanciaAPoligono, dentroDe, normalizar, rutaMasCorta } from '../lib/geo'
 import type { Red } from '../lib/red'
-import type { Capas, Cercano, LonLat, ResultadoBusqueda, ResultadoEspacial, ResultadoRuta } from '../lib/tipos'
+import type { Capas, Cercano, LonLat, ResultadoBusqueda, ResultadoEspacial, ResultadoRuta, SedeInfo } from '../lib/tipos'
 
 export function urlFoto(ruta: string | null): string | null {
   if (!ruta) return null
@@ -21,6 +21,9 @@ export async function cargarCapas(): Promise<Capas> {
     const { data, error } = await supabase.rpc('mapa_capas')
     if (error) throw new Error(`Supabase: ${error.message}. ¿Ejecutaron la migración 20261202000000_app_facultades.sql?`)
     cache = data as Capas
+    // Sedes de provincia (migración 20261203000001). Si falta, los formularios usan la lista fija.
+    const sedes = await supabase.rpc('lista_sedes')
+    if (!sedes.error) cache.sedesLista = sedes.data as SedeInfo[]
   } else {
     const r = await fetch(`${import.meta.env.BASE_URL}demo/capas.json`)
     cache = (await r.json()) as Capas

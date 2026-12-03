@@ -2,9 +2,11 @@
 import { useMemo, useState } from 'react'
 import { GRUPO_ID } from '../../config'
 import { aLista, codigoValido, limpiarCodigo } from '../../lib/codigos'
+import { formatoCoordenadas, fueraDelCampus, leerCoordenadas } from '../../lib/coordenadas'
 import { dentroDe, distanciaAPoligono } from '../../lib/geo'
 import { indice, raizDe } from '../../lib/organigrama'
 import type { Base } from '../../lib/osm'
+import { sedeSugerida, sedesDe } from '../../lib/sedes'
 import type { Capas, LonLat, PropAmbiente } from '../../lib/tipos'
 import { borrarAmbiente, guardarAmbiente } from '../../servicios/edicion'
 
@@ -17,6 +19,7 @@ export default function FormAmbiente(p: {
   inicial: PropAmbiente | null
   unidadInicial?: string | null
   onUsarGps: () => void
+  onMoverPunto: (ll: LonLat) => void
   onGuardado: (codigo: string, ll: LonLat) => void
   onBorrado: () => void
   onCancelar: () => void
@@ -50,7 +53,8 @@ export default function FormAmbiente(p: {
   const [tipo, setTipo] = useState(ini?.tipo ?? (uIni && uIni.tipo !== 'centro' ? 'OFICINA' : 'CPD'))
   const [unidad, setUnidad] = useState(ini?.unidad ?? p.unidadInicial ?? '')
   const [edificio, setEdificio] = useState<string>(ini ? ini.edificio ?? '' : edifDetectado ?? '')
-  const [sede, setSede] = useState(ini?.sede ?? 'CAMPUS')
+  const [sede, setSede] = useState<string | null>(ini?.sede ?? null) // null = usar la sugerida
+  const [coordTxt, setCoordTxt] = useState<string | null>(null)
   const [piso, setPiso] = useState<string>(ini?.piso != null ? String(ini.piso) : '0')
   const [nombre, setNombre] = useState(ini?.nombre ?? '')
   const [nombreTocado, setNombreTocado] = useState(!!ini)
@@ -76,11 +80,20 @@ export default function FormAmbiente(p: {
   // Sugerencias de nombre y código (hasta que el usuario los escriba a mano).
   const u = unidad ? idx.get(unidad) : undefined
   const raiz = raizDe(unidad || null, idx)
+  const sedes = sedesDe(p.capas)
+  const fuera = fueraDelCampus(p.punto)
+  const sedeFinal = sede ?? sedeSugerida(raiz?.codigo ?? null, fuera, sedes)
+  const coordMal = coordTxt !== null && coordTxt.trim() !== '' && !leerCoordenadas(coordTxt)
+  function pegarCoordenadas(t: string) {
+    setCoordTxt(t)
+    const ll = leerCoordenadas(t)
+    if (ll) { p.onMoverPunto(ll); setCoordTxt(null) }
+  }
   const siglaFac = raiz && raiz.codigo !== u?.codigo ? raiz.sigla ?? raiz.codigo : null
   const nombreTipo = tipos.find((t) => t.codigo === tipo)?.nombre ?? tipo
   const codigosUsados = new Set(p.capas.ambientes.features.map((f) => f.properties.codigo).filter((c) => c !== ini?.codigo))
   const sugerencia = (() => {
-    const prefijo = edificio || sede || 'CAMPUS'
+    const prefijo = edificio || sedeFinal
     const siglaU = u ? limpiarCodigo(u.sigla ?? u.codigo) : ''
     // "DTIC-OF" en vez de "DTIC-DTIC" cuando el edificio ya se llama como la unidad
     const parte2 = tipo === 'OFICINA' && siglaU && !prefijo.split('-').includes(siglaU) ? siglaU : ABREV[tipo] ?? tipo.slice(0, 4)
@@ -103,7 +116,7 @@ export default function FormAmbiente(p: {
     try {
       const cod = await guardarAmbiente({
         codigo: codigoFinal, codigo_original: ini?.codigo ?? null, nombre: nombreFinal, tipo,
-        unidad: unidad || null, edificio: edificio || null, sede: edificio ? null : sede,
+        unidad: unidad || null, edificio: edificio || null, sede: edificio ? null : sedeFinal,
         piso: piso === '' ? null : Number(piso), referencia, encargado, telefono, horario,
         servicios: aLista(servicios), alias: ini?.alias ?? [], descripcion,
         verificado_en: verificado ? (ini?.verificado_en ?? new Date().toISOString().slice(0, 10)) : null,
@@ -176,12 +189,22 @@ export default function FormAmbiente(p: {
         </label>
         {!edificio && (
           <label className="etq">Sede
-            <select className="campo" value={sede} onChange={(e) => setSede(e.target.value)}>
-              {['CAMPUS', 'CU', 'VALLECITO', 'MUSEO'].map((x) => <option key={x}>{x}</option>)}
+            <select className="campo" value={sedeFinal} onChange={(e) => setSede(e.target.value)} aria-label="Sede">
+              {sedes.map((x) => <option key={x.codigo} value={x.codigo}>{x.codigo}{x.municipio && x.tipo === 'sede_provincial' ? ` · ${x.municipio}` : ''}</option>)}
             </select>
           </label>
         )}
       </div>
+      <label className="etq">Coordenadas (lat, lon) — puede pegar las de Google Maps
+        <input
+          className={`campo mono ${coordMal ? 'invalido' : ''}`} value={coordTxt ?? formatoCoordenadas(p.punto)}
+          onChange={(e) => pegarCoordenadas(e.target.value)} onBlur={() => setCoordTxt(null)} aria-label="Coordenadas"
+        />
+      </label>
+      {coordMal && <p className="alerta">No reconozco esas coordenadas. Ejemplo: -17.776, -63.1925</p>}
+      {fuera && !edificio && (
+        <p className="nota-caja">El punto está <b>fuera del campus</b> (sin mapa base). Revise que la sede sea la de provincia correcta{sedeFinal === 'CAMPUS' ? ' — ahora dice CAMPUS' : ''}.</p>
+      )}
       {edifBaseSinGuardar && (
         <p className="nota-caja">El punto está dentro de <b>{edifBaseSinGuardar.properties.nombre ?? 'un edificio del mapa base'}</b>, que todavía no está en su base. Si quiere vincularlo, cierre este formulario, haga clic en ese edificio y use <b>“Guardar en mi base”</b>. Si no, se guarda con la sede.</p>
       )}

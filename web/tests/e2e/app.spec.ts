@@ -58,13 +58,45 @@ test('con sesión: marca la oficina de la DTIC con el GPS y la guarda', async ({
   await expect(form).toContainText('Nuevo lugar')
   await expect(form.locator('select').nth(2)).toHaveValue('DTIC') // unidad preseleccionada
   await expect(form.locator('select').nth(3)).toHaveValue('DTIC') // edificio detectado por la posición
-  await expect(form.locator('input.mono')).toHaveValue('DTIC-OF-2') // DTIC-OF ya existe: sugiere otro código
+  await expect(form.getByLabel('Código', { exact: true })).toHaveValue('DTIC-OF-2') // DTIC-OF ya existe: sugiere otro código
   await form.getByRole('button', { name: '💾 Guardar' }).click()
   await expect(page.locator('.toast')).toContainText('✓ Guardado')
 
   const guardado = llamadas.find((l) => l.funcion === 'guardar_ambiente')?.cuerpo.p as Record<string, unknown>
   expect(guardado).toMatchObject({ codigo: 'DTIC-OF-2', tipo: 'OFICINA', unidad: 'DTIC', edificio: 'DTIC', grupo_id: 13 })
   expect(guardado.lat as number).toBeCloseTo(-17.77519, 4)
+})
+
+test('con sesión: registra el CPD de una Facultad Integral pegando coordenadas', async ({ page }) => {
+  const llamadas = await simular(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: /Ingresar/ }).click()
+  await page.getByLabel('Correo').fill('equipo@grupo13.test')
+  await page.getByLabel('Contraseña').fill('clave-de-prueba')
+  await page.locator('.modal-caja button.principal').click()
+  await expect(page.locator('.boton-sesion.on')).toBeVisible()
+
+  await page.getByRole('button', { name: '➕ Marcar lugar' }).click()
+  const aviso = page.locator('.aviso-elegir')
+  await aviso.getByLabel('Pegar coordenadas').fill('hola')
+  await aviso.getByRole('button', { name: 'Ir' }).click()
+  await expect(aviso).toContainText('No reconozco')
+  // San Julián (lat, lon), como lo copia Google Maps
+  await aviso.getByLabel('Pegar coordenadas').fill('-16.9078, -62.6178')
+  await aviso.getByRole('button', { name: 'Ir' }).click()
+
+  const form = page.locator('.editor')
+  await expect(form).toContainText('fuera del campus')
+  await form.locator('select').nth(2).selectOption('FINE-CPD')
+  await expect(form.getByLabel('Sede')).toHaveValue('SAN_JULIAN') // sugerida por la facultad
+  await expect(form.getByLabel('Código', { exact: true })).toHaveValue('SAN-JULIAN-CPD-FINE')
+  await form.getByRole('button', { name: '💾 Guardar' }).click()
+  await expect(page.locator('.toast')).toContainText('✓ Guardado')
+
+  const guardado = llamadas.find((l) => l.funcion === 'guardar_ambiente')?.cuerpo.p as Record<string, unknown>
+  expect(guardado).toMatchObject({ tipo: 'CPD', unidad: 'FINE-CPD', edificio: null, sede: 'SAN_JULIAN', grupo_id: 13 })
+  expect(guardado.lat as number).toBeCloseTo(-16.9078, 4)
+  expect(guardado.lon as number).toBeCloseTo(-62.6178, 4)
 })
 
 test('exporta los shapefiles para ArcMap', async ({ page }) => {

@@ -102,9 +102,16 @@ select borrar_ambiente('PRUEBA-E1-CPD');
 select pg_temp.afirmar(not exists (select 1 from ambiente where codigo = 'PRUEBA-E1-CPD'), 'borrar un lugar');
 select pg_temp.afirmar(exists (select 1 from historial where codigo = 'PRUEBA-E1-CPD' and accion = 'borrar' and antes ->> 'nombre' = 'CPD de prueba Información'), 'historial: guarda cómo era el lugar antes de borrarlo');
 
+-- ---------------------------------------------------------- sedes de provincia
+select pg_temp.afirmar((select count(*) = 6 from lista_sedes() where tipo = 'sede_provincial'), 'lista_sedes: trae las 6 sedes de provincia aunque no tengan polígono');
+select guardar_ambiente('{"codigo":"PRUEBA-SJ-CPD","nombre":"CPD de prueba FINE","tipo":"CPD","unidad":"FINE-CPD","sede":"SAN_JULIAN","lon":-62.6178,"lat":-16.9078}');
+select pg_temp.afirmar((select s.codigo = 'SAN_JULIAN' and a.edificio_id is null from ambiente a join sede s on s.id = a.sede_id where a.codigo = 'PRUEBA-SJ-CPD'), 'guardar un CPD en provincia: queda con su sede y sin edificio');
+select pg_temp.afirmar((select lugares = 1 and round(lat::numeric, 4) = -16.9078 from lista_sedes() where codigo = 'SAN_JULIAN'), 'lista_sedes: la sede sin polígono toma la ubicación de sus lugares');
+
 -- ---------------------------------------------------------------- permisos
 select pg_temp.afirmar(has_table_privilege('anon', 'public.v_ambiente', 'select'), 'permisos: los visitantes pueden leer el mapa');
 select pg_temp.afirmar(has_function_privilege('anon', 'public.mapa_capas()', 'execute'), 'permisos: los visitantes pueden cargar las capas');
+select pg_temp.afirmar(has_function_privilege('anon', 'public.lista_sedes()', 'execute'), 'permisos: los visitantes pueden ver la lista de sedes');
 select pg_temp.afirmar(not has_function_privilege('anon', 'public.guardar_ambiente(jsonb)', 'execute'), 'permisos: los visitantes NO pueden guardar lugares');
 select pg_temp.afirmar(not has_function_privilege('anon', 'public.borrar_ambiente(text)', 'execute'), 'permisos: los visitantes NO pueden borrar');
 select pg_temp.afirmar(not has_table_privilege('anon', 'public.historial', 'select'), 'permisos: los visitantes NO ven el historial');
