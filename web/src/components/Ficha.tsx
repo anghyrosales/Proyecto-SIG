@@ -1,10 +1,12 @@
-import { useState, type ReactNode } from 'react'
-import { GRUPO_ID, urlFoto } from '../lib/api'
+// Ficha de información del objeto elegido en el mapa (lugar, edificio, punto,
+// área, vía o sede), con los atajos para llegar y, con sesión, para editar.
+import type { ReactNode } from 'react'
+import { MODO_DEMO } from '../config'
+import { pisoLargo as piso, siNo as sn } from '../lib/formato'
+import { EMOJI_PUNTO } from '../lib/iconos'
 import { centroAnillo, type Base } from '../lib/osm'
-import type { Feature, Polygon } from 'geojson'
-import type { PropOsmEdificio } from '../lib/osm'
 import type { Capas, LonLat, Seleccion } from '../lib/tipos'
-import { EMOJI_PUNTO } from './Mapa'
+import { urlFoto } from '../servicios/datos'
 
 interface Props {
   capas: Capas
@@ -19,8 +21,6 @@ interface Props {
   onCentrar: (p: LonLat) => void
 }
 
-const piso = (p: number | null) => (p == null ? null : p === 0 ? 'Planta baja' : p < 0 ? `Sótano ${-p}` : `Piso ${p}`)
-const sn = (b: boolean | null) => (b == null ? null : b ? 'Sí' : 'No')
 
 function Fila({ k, v }: { k: string; v: ReactNode }) {
   if (v == null || v === '' || (Array.isArray(v) && v.length === 0)) return null
@@ -173,8 +173,8 @@ export default function Ficha({ capas, base, sesion, onEditarAmbiente, onEditarE
       </dl>
     )
     extra = sesion
-      ? <button className="sec corregir" onClick={() => onGuardarOsm(e.osm_id)}>💾 Corregir nombre o facultad y guardar en mi base</button>
-      : <GuardarEdificio key={e.osm_id} f={f} capas={capas} />
+      ? <button className="sec corregir" onClick={() => onGuardarOsm(e.osm_id)}>💾 Corregir nombre o unidad y guardar en mi base</button>
+      : !MODO_DEMO ? <p className="nota-caja">¿El nombre o la unidad están mal? Ingrese con 🔐 para corregirlo y guardarlo en la base.</p> : null
   } else if (sel.capa === 'osm_area') {
     const f = base?.areas.features.find((x) => x.properties.osm_id === sel.codigo)
     if (!f) return null
@@ -227,78 +227,3 @@ export default function Ficha({ capas, base, sesion, onEditarAmbiente, onEditarE
   )
 }
 
-/**
- * Corrige un edificio del mapa base (nombre, código, facultad, pisos) y genera
- * el SQL para guardarlo en la tabla edificio de su base, con el polígono real.
- * Así la corrección queda guardada y la ven todos los que usan la app.
- */
-function GuardarEdificio({ f, capas }: { f: Feature<Polygon, PropOsmEdificio>; capas: Capas }) {
-  const e = f.properties
-  const facs = capas.unidades.filter((u) => u.tipo === 'facultad')
-  const num = e.nombre?.match(/m[oó]dulo\s*(\d+)/i)?.[1]
-  const [abierto, setAbierto] = useState(false)
-  const [codigo, setCodigo] = useState(num ? `M${num}` : '')
-  const [nombre, setNombre] = useState(num ? `Módulo ${num}` : e.nombre ?? '')
-  const [fac, setFac] = useState(e.facultad ?? '')
-  const [pisos, setPisos] = useState(e.pisos)
-  const [ascensor, setAscensor] = useState(false)
-  const [uso, setUso] = useState('academico')
-  const [sede, setSede] = useState('CAMPUS')
-  const [copiado, setCopiado] = useState(false)
-
-  const q = (t: string) => `'${t.replace(/'/g, "''")}'`
-  const u = facs.find((x) => x.codigo === fac)
-  const alias = [...new Set([u?.sigla ?? u?.codigo, u?.nombre, e.nombre && e.nombre !== nombre ? e.nombre : null].filter(Boolean) as string[])]
-  const wkt = `POLYGON((${f.geometry.coordinates[0].map((c) => `${c[0].toFixed(7)} ${c[1].toFixed(7)}`).join(',')}))`
-  const codigoOk = /^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(codigo)
-  const sql = `insert into public.edificio (codigo, nombre, alias, sede_id, uso, pisos, ascensor, geom, grupo_id)
-values (
-  ${q(codigo)}, ${q(nombre)},
-  array[${alias.map(q).join(', ')}]::text[],
-  (select id from public.sede where codigo = ${q(sede)}),
-  ${q(uso)}, ${Math.max(1, pisos)}, ${ascensor},
-  ST_Multi(ST_MakeValid(ST_GeomFromText('${wkt}', 4326))),
-  ${GRUPO_ID}
-)
-on conflict (codigo) do update set
-  nombre = excluded.nombre, alias = excluded.alias, sede_id = excluded.sede_id, uso = excluded.uso,
-  pisos = excluded.pisos, ascensor = excluded.ascensor, geom = excluded.geom;`
-
-  if (!abierto) {
-    return <button className="sec corregir" onClick={() => setAbierto(true)}>✏️ Corregir nombre o facultad y guardar en mi base</button>
-  }
-  return (
-    <div className="corregir-caja">
-      <p className="ayuda">Esto genera el SQL para guardar el edificio en su base (tabla <code>edificio</code>) con el polígono real. Péguelo en Supabase → SQL Editor → Run y recargue la página.</p>
-      <div className="fila2">
-        <label>Código<input className="campo" value={codigo} onChange={(x) => setCodigo(x.target.value.toUpperCase())} placeholder="M236" /></label>
-        <label>Plantas<input className="campo" type="number" min={1} value={pisos} onChange={(x) => setPisos(Number(x.target.value))} /></label>
-      </div>
-      <label>Nombre<input className="campo" value={nombre} onChange={(x) => setNombre(x.target.value)} /></label>
-      <label>Facultad que lo ocupa
-        <select className="campo" value={fac} onChange={(x) => setFac(x.target.value)}>
-          <option value="">— Ninguna / no es de una facultad —</option>
-          {facs.map((x) => <option key={x.codigo} value={x.codigo}>{x.sigla ?? x.codigo} · {x.nombre.replace(/^Facultad (de )?/, '')}</option>)}
-        </select>
-      </label>
-      <div className="fila2">
-        <label>Uso
-          <select className="campo" value={uso} onChange={(x) => setUso(x.target.value)}>
-            {['academico', 'administrativo', 'servicios', 'deportivo', 'mixto'].map((x) => <option key={x}>{x}</option>)}
-          </select>
-        </label>
-        <label>Sede
-          <select className="campo" value={sede} onChange={(x) => setSede(x.target.value)}>
-            {['CAMPUS', 'CU', 'VALLECITO', 'MUSEO'].map((x) => <option key={x}>{x}</option>)}
-          </select>
-        </label>
-      </div>
-      <label className="check"><input type="checkbox" checked={ascensor} onChange={(x) => setAscensor(x.target.checked)} /> Tiene ascensor</label>
-      {!codigoOk && <p className="alerta">El código va en MAYÚSCULAS, números y guiones (ej. M236).</p>}
-      <button className="principal" disabled={!codigoOk || !nombre} onClick={async () => {
-        try { await navigator.clipboard.writeText(sql); setCopiado(true) } catch { setCopiado(false) }
-      }}>{copiado ? '✓ SQL copiado' : '📋 Copiar SQL'}</button>
-      <textarea className="campo sql" readOnly value={sql} rows={6} onFocus={(x) => x.target.select()} />
-    </div>
-  )
-}

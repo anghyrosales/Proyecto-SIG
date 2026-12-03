@@ -1,0 +1,86 @@
+/* Ficha de información, leyenda, controles y marcadores sobre el mapa (MapLibre). */
+/* ---------- ficha ---------- */
+.ficha {
+  position: absolute; left: 14px; bottom: 14px; z-index: 1000; width: min(380px, calc(100% - 28px));
+  max-height: calc(100% - 28px); overflow: auto; background: rgb(15 23 42 / 0.95); backdrop-filter: blur(8px); border: 1px solid var(--borde); border-radius: 14px;
+  border-top: 5px solid var(--acento); box-shadow: 0 12px 40px rgb(0 0 0 / 0.35); padding: 12px 14px 14px;
+}
+.ficha header { display: flex; justify-content: space-between; gap: 10px; }
+.ficha small { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
+.ficha h2 { margin: 2px 0 6px; font-size: 18px; line-height: 1.2; }
+.ficha .foto { width: 100%; border-radius: 8px; max-height: 180px; object-fit: cover; }
+.ficha dl { display: grid; grid-template-columns: 112px 1fr; gap: 5px 10px; margin: 8px 0; font-size: 13px; }
+.ficha dt { color: var(--suave); }
+.ficha dd { margin: 0; }
+.ficha dd ul { margin: 0; padding-left: 16px; }
+.ficha .acciones { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+.ficha .acciones button { background: var(--guinda); color: #fff; border: 0; border-radius: 8px; padding: 9px; font-weight: 600; }
+.ficha .acciones button.sec { background: var(--panel-2); color: var(--texto); border: 1px solid var(--borde); font-weight: 400; }
+.cerrar { background: var(--panel-2); color: var(--texto); border: 0; width: 30px; height: 30px; border-radius: 50%; font-size: 18px; line-height: 1; flex: none; }
+
+/* ---------- controles sobre el mapa ---------- */
+.leyenda {
+  position: absolute; right: 12px; bottom: 34px; z-index: 900; background: rgb(15 23 42 / 0.88); backdrop-filter: blur(6px); border: 1px solid var(--borde); color: var(--texto);
+  border-radius: var(--radio); box-shadow: 0 4px 16px rgb(0 0 0 / 0.25); font-size: 12px; max-height: 55%; overflow: auto; min-width: 170px;
+}
+.leyenda .titulo { width: 100%; background: none; border: 0; color: var(--texto); padding: 8px 10px; font-weight: 700; text-align: left; }
+.leyenda .cuerpo { padding: 0 10px 8px; }
+.leyenda .grupo { margin-bottom: 6px; }
+.leyenda .grupo > div { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
+.leyenda .cat { text-transform: capitalize; }
+.leyenda i { display: inline-block; flex: none; }
+.leyenda i.punto { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #94a3b8; margin: 0; }
+.leyenda i.cuadro { width: 14px; height: 10px; border-radius: 2px; opacity: 0.8; }
+.leyenda i.linea { width: 16px; height: 4px; border-radius: 2px; }
+.leyenda .emojis { font-size: 11px; letter-spacing: -2px; }
+
+.boton-limpiar {
+  position: absolute; z-index: 900; border: 0; border-radius: 999px; font-weight: 600;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+}
+.boton-limpiar { right: 56px; top: 10px; background: #fef9c3; color: #111; padding: 7px 12px; font-size: 12px; }
+.aviso-elegir {
+  position: absolute; z-index: 900; top: 12px; left: 50%; transform: translateX(-50%);
+  background: #111827; color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 13px;
+}
+
+/* ---------- MapLibre ---------- */
+.selector-estilo {
+  position: absolute; z-index: 900; left: 12px; top: 12px; display: flex; gap: 2px; padding: 3px;
+  background: rgb(15 23 42 / 0.85); border: 1px solid var(--borde); border-radius: 999px; backdrop-filter: blur(6px);
+}
+.selector-estilo button { background: none; border: 0; color: var(--suave); padding: 6px 11px; border-radius: 999px; font-size: 12.5px; }
+.selector-estilo button.on { background: #334155; color: #fff; font-weight: 600; }
+.pildora { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+.pildora span {
+  background: #1e3a8a; color: #fff; font-weight: 700; font-size: 12px; padding: 3px 9px; border-radius: 999px;
+  border: 1.5px solid #93c5fd; box-shadow: 0 2px 10px rgb(0 0 0 / 0.5); white-space: nowrap;
+}
+.pildora.propuesta span { background: rgb(30 58 138 / 0.75); border-style: dashed; }
+.pildora.edificio span { background: #0b3d91; border-color: #fff; border-radius: 8px; display: flex; align-items: baseline; gap: 5px; }
+.pildora.edificio span small { font-weight: 600; font-size: 10.5px; opacity: 0.75; }
+.pildora.edificio i { width: 2px; height: 10px; border-radius: 0; border: 0; background: #fff; }
+.pildora.lugar span { background: #14532d; border-color: #4ade80; }
+.pildora.lugar i { background: #22c55e; border-color: #bbf7d0; }
+.pildora i { width: 9px; height: 9px; border-radius: 50%; background: #3b5bdb; border: 2px solid #c5d6ff; margin-top: 3px; }
+.pildora:hover span { background: var(--guinda); border-color: #fcc2d7; }
+.pin-ruta {
+  display: grid; place-items: center; width: 28px; height: 28px; color: #fff; font-weight: 800; font-size: 13px;
+  border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid #fff; box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+}
+.pin-ruta.origen { background: #16a34a; }
+.pin-ruta.destino { background: #dc2626; }
+.pin-yo span { display: block; width: 18px; height: 18px; border-radius: 50%; background: #2563eb; border: 3px solid #fff; box-shadow: 0 0 0 7px rgb(37 99 235 / 0.3); }
+.estado-base {
+  position: absolute; z-index: 900; left: 50%; transform: translateX(-50%); bottom: 10px; max-width: calc(100% - 24px);
+  background: rgb(15 23 42 / 0.88); border: 1px solid var(--borde); color: var(--texto); border-radius: 999px;
+  padding: 5px 12px; font-size: 12px; display: flex; gap: 6px; align-items: center; white-space: nowrap; overflow: hidden;
+}
+.estado-base.error { color: #fca5a5; white-space: normal; border-radius: 12px; }
+.estado-base button { background: #334155; color: #fff; border: 0; border-radius: 999px; padding: 2px 8px; font-size: 12px; }
+.maplibregl-popup.popup-hover .maplibregl-popup-content { background: #0f172a; color: #fff; padding: 5px 9px; border-radius: 8px; font-size: 12.5px; font-weight: 600; }
+.maplibregl-popup.popup-hover .maplibregl-popup-tip { display: none; }
+.maplibregl-ctrl-group { background: rgb(15 23 42 / 0.85) !important; }
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); }
+.maplibregl-ctrl-scale { background: rgb(15 23 42 / 0.7); color: #e2e8f0; border-color: #e2e8f0; }
+.nota { color: var(--suave); font-size: 11.5px; }

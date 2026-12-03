@@ -1,11 +1,7 @@
-// Capa base REAL del campus.
-//  1) Si existen archivos exportados de QGIS en public/datos/ (GeoJSON, EPSG:4326),
-//     se usan esos: senderos.geojson, edificios.geojson, areas_verdes.geojson…
-//  2) Si no, se descargan de OpenStreetMap (Overpass API) desde el navegador del
-//     usuario — es la misma fuente que QuickOSM en QGIS — y se guardan en caché.
-// Con los senderos se arma una red para calcular rutas en el navegador cuando la
-// base de Supabase todavía no tiene vías cargadas.
-import type { Feature, FeatureCollection, LineString, Polygon, Position } from 'geojson'
+// Mapa base del campus (edificios, senderos, áreas): tipos y conversión de los
+// datos de OpenStreetMap / QGIS. Solo cálculos, sin descargas (eso está en
+// servicios/mapaBase.ts), por eso se puede probar con Vitest.
+import type { FeatureCollection, LineString, Polygon, Position } from 'geojson'
 import { distancia, normalizar } from './geo'
 import type { LonLat } from './tipos'
 
@@ -13,12 +9,6 @@ import type { LonLat } from './tipos'
 export const BBOX: [number, number, number, number] = [-17.7880, -63.2060, -17.7640, -63.1780]
 export const CENTRO: LonLat = [-63.1925, -17.7760]
 
-const SERVIDORES = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-]
-const CLAVE_CACHE = 'sig-uagrm-osm-v2'
 
 export interface PropOsmEdificio {
   osm_id: string
@@ -40,7 +30,7 @@ export interface Base {
   vias: FeatureCollection<LineString, PropOsmVia>
 }
 
-const vacia = (): Base => ({
+export const vacia = (): Base => ({
   fuente: 'ninguna',
   edificios: { type: 'FeatureCollection', features: [] },
   areas: { type: 'FeatureCollection', features: [] },
@@ -60,7 +50,7 @@ export function areaAnillo(anillo: Position[]): number {
   }
   return Math.abs((s * R * R) / 2)
 }
-const largo = (c: Position[]) => c.slice(1).reduce((s, p, i) => s + distancia(c[i] as LonLat, p as LonLat), 0)
+export const largo = (c: Position[]) => c.slice(1).reduce((s, p, i) => s + distancia(c[i] as LonLat, p as LonLat), 0)
 export const centroAnillo = (a: Position[]): LonLat => {
   const n = a.length - 1 || 1
   return [a.slice(0, n).reduce((s, p) => s + p[0], 0) / n, a.slice(0, n).reduce((s, p) => s + p[1], 0) / n]
@@ -68,7 +58,7 @@ export const centroAnillo = (a: Position[]): LonLat => {
 
 /* ------------------------- clasificación OSM ----------------------------- */
 
-const PEATONAL = new Set(['footway', 'path', 'pedestrian', 'steps', 'living_street', 'service', 'track', 'cycleway', 'corridor'])
+export const PEATONAL = new Set(['footway', 'path', 'pedestrian', 'steps', 'living_street', 'service', 'track', 'cycleway', 'corridor'])
 const VEHICULAR = new Set(['residential', 'tertiary', 'secondary', 'primary', 'unclassified', 'trunk', 'service'])
 
 function claseArea(t: Record<string, string>): PropOsmArea['clase'] | null {
@@ -176,7 +166,7 @@ export function desdeOverpass(json: { elements: ElemOverpass[] }, facs: Facultad
   return base
 }
 
-function agregarPoligono(base: Base, id: string, t: Record<string, string>, a: Position[], facs: FacultadRef[]) {
+export function agregarPoligono(base: Base, id: string, t: Record<string, string>, a: Position[], facs: FacultadRef[]) {
   const area = Math.round(areaAnillo(a) * 10) / 10
   const nombre = t.name ?? t.NOMBRE ?? t.nombre ?? t['name:es'] ?? null
   if (t.building || t.BUILDING || t.edificio) {
@@ -192,180 +182,3 @@ function agregarPoligono(base: Base, id: string, t: Record<string, string>, a: P
   const clase = claseArea(t)
   if (clase) base.areas.features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [a] }, properties: { osm_id: id, nombre, clase, area_m2: area } })
 }
-
-async function descargarOverpass(facs: FacultadRef[]): Promise<Base> {
-  const cuerpo = 'data=' + encodeURIComponent(consultaOverpass())
-  let ultimo: unknown = null
-  for (const url of SERVIDORES) {
-    try {
-      const ctl = new AbortController()
-      const t = setTimeout(() => ctl.abort(), 60000)
-      const r = await fetch(url, { method: 'POST', body: cuerpo, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal })
-      clearTimeout(t)
-      if (!r.ok) throw new Error(`HTTP ${r.status}`)
-      return desdeOverpass(await r.json(), facs)
-    } catch (e) {
-      ultimo = e
-    }
-  }
-  throw new Error(`No se pudo descargar OpenStreetMap (${String((ultimo as Error)?.message ?? ultimo)})`)
-}
-
-/* ------------------------- GeoJSON exportado de QGIS ---------------------- */
-
-async function leerGeojson(nombre: string): Promise<FeatureCollection | null> {
-  try {
-    const r = await fetch(`${import.meta.env.BASE_URL}datos/${nombre}.geojson`)
-    if (!r.ok || !(r.headers.get('content-type') ?? '').match(/json|geo/)) return null
-    return (await r.json()) as FeatureCollection
-  } catch {
-    return null
-  }
-}
-
-/** Lee las capas exportadas de QGIS (Exportar → Guardar objetos como → GeoJSON, EPSG:4326). */
-async function desdeQgis(facs: FacultadRef[]): Promise<Base | null> {
-  const [send, edif, verdes, canchas, parqueos] = await Promise.all(
-    ['senderos', 'edificios', 'areas_verdes', 'canchas', 'parqueos'].map(leerGeojson),
-  )
-  if (!send && !edif) return null
-  const base = vacia()
-  base.fuente = 'qgis'
-  for (const f of send?.features ?? []) {
-    const p = (f.properties ?? {}) as Record<string, string>
-    const lineas = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : []
-    for (const c of lineas) {
-      const hw = p.highway ?? 'footway'
-      base.vias.features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: c }, properties: {
-        osm_id: String(p.fid ?? p.full_id ?? p.osm_id ?? ''), nombre: p.name ?? p.nombre ?? null, highway: hw, superficie: p.surface ?? null,
-        accesible: hw !== 'steps' && p.accesible !== 'N', peatonal: PEATONAL.has(hw) && hw !== 'service', longitud_m: Number(p.longitud_m) || Math.round(largo(c) * 10) / 10,
-      } })
-    }
-  }
-  const poligonos = (fc: FeatureCollection | null, extra: Record<string, string>) => {
-    for (const f of fc?.features ?? []) {
-      const p = { ...(f.properties ?? {}), ...extra } as Record<string, string>
-      const pols = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []
-      for (const pol of pols) agregarPoligono(base, String(p.fid ?? p.osm_id ?? ''), p, pol[0], facs)
-    }
-  }
-  poligonos(edif, { building: 'yes' })
-  poligonos(verdes, { leisure: 'park' })
-  poligonos(canchas, { leisure: 'pitch' })
-  poligonos(parqueos, { amenity: 'parking' })
-  return base
-}
-
-/* ------------------------------- carga ----------------------------------- */
-
-export async function cargarBase(facs: FacultadRef[], forzar = false): Promise<Base> {
-  const qgis = await desdeQgis(facs)
-  if (qgis) return qgis
-  if (!forzar) {
-    try {
-      const c = localStorage.getItem(CLAVE_CACHE)
-      if (c) {
-        const b = JSON.parse(c) as Base
-        // recalcula la facultad propuesta por si cambiaron las siglas
-        for (const f of b.edificios.features) f.properties.facultad = facultadDeNombre(f.properties.nombre, facs)
-        return b
-      }
-    } catch { /* caché dañada */ }
-  }
-  const b = await descargarOverpass(facs)
-  try { localStorage.setItem(CLAVE_CACHE, JSON.stringify(b)) } catch { /* sin espacio: no se guarda */ }
-  return b
-}
-
-export function descargarComoArchivo(base: Base) {
-  for (const [nombre, fc] of [['senderos', base.vias], ['edificios', base.edificios], ['areas_verdes', base.areas]] as const) {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(fc)], { type: 'application/geo+json' }))
-    a.download = `${nombre}.geojson`
-    a.click()
-  }
-}
-
-/* --------------------------- red de rutas -------------------------------- */
-
-/**
- * Red para rutas en el navegador. Cada vértice es un nodo (clave = coordenada
- * redondeada a ~10 cm), así los senderos de OSM/QGIS que comparten vértices en
- * los cruces quedan conectados, igual que via_nodo en la base.
- */
-export class Red {
-  private nodos = new Map<string, Position>()
-  private ady = new Map<string, { a: string; costo: number; accesible: boolean }[]>()
-
-  constructor(lineas: { c: Position[]; accesible: boolean }[]) {
-    const k = (p: Position) => `${p[0].toFixed(6)},${p[1].toFixed(6)}`
-    for (const { c, accesible } of lineas) {
-      for (let i = 0; i < c.length - 1; i++) {
-        const a = k(c[i]); const b = k(c[i + 1])
-        if (a === b) continue
-        this.nodos.set(a, c[i]); this.nodos.set(b, c[i + 1])
-        const costo = distancia(c[i] as LonLat, c[i + 1] as LonLat)
-        if (!this.ady.has(a)) this.ady.set(a, [])
-        if (!this.ady.has(b)) this.ady.set(b, [])
-        this.ady.get(a)!.push({ a: b, costo, accesible })
-        this.ady.get(b)!.push({ a, costo, accesible })
-      }
-    }
-  }
-
-  get vacia() { return this.nodos.size === 0 }
-
-  private cercano(p: LonLat): string | null {
-    let mejor: string | null = null
-    let d = Infinity
-    for (const [key, n] of this.nodos) {
-      const dd = distancia(p, n as LonLat)
-      if (dd < d) { d = dd; mejor = key }
-    }
-    return mejor
-  }
-
-  /** Dijkstra con montículo binario. Devuelve la línea (incluye los tramos a pie desde/hasta la red). */
-  ruta(o: LonLat, d: LonLat, soloAccesible: boolean): { coords: Position[]; longitud: number } | null {
-    const ini = this.cercano(o); const fin = this.cercano(d)
-    if (!ini || !fin) return null
-    const dist = new Map<string, number>([[ini, 0]])
-    const prev = new Map<string, string>()
-    const heap: [number, string][] = [[0, ini]]
-    const push = (x: [number, string]) => {
-      heap.push(x); let i = heap.length - 1
-      while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p }
-    }
-    const pop = () => {
-      const top = heap[0]; const last = heap.pop()!
-      if (heap.length) {
-        heap[0] = last; let i = 0
-        for (;;) {
-          const l = 2 * i + 1; const r = l + 1; let m = i
-          if (l < heap.length && heap[l][0] < heap[m][0]) m = l
-          if (r < heap.length && heap[r][0] < heap[m][0]) m = r
-          if (m === i) break
-          ;[heap[m], heap[i]] = [heap[i], heap[m]]; i = m
-        }
-      }
-      return top
-    }
-    while (heap.length) {
-      const [du, u] = pop()
-      if (u === fin) break
-      if (du > (dist.get(u) ?? Infinity)) continue
-      for (const e of this.ady.get(u) ?? []) {
-        if (soloAccesible && !e.accesible) continue
-        const nd = du + e.costo
-        if (nd < (dist.get(e.a) ?? Infinity)) { dist.set(e.a, nd); prev.set(e.a, u); push([nd, e.a]) }
-      }
-    }
-    if (!dist.has(fin)) return null
-    const camino: Position[] = []
-    for (let x: string | undefined = fin; x; x = prev.get(x)) camino.unshift(this.nodos.get(x)!)
-    const coords = [o as Position, ...camino, d as Position]
-    return { coords, longitud: dist.get(fin)! + distancia(o, camino[0] as LonLat) + distancia(d, camino[camino.length - 1] as LonLat) }
-  }
-}
-
-export const redDeBase = (b: Base) => new Red(b.vias.features.map((f: Feature<LineString, PropOsmVia>) => ({ c: f.geometry.coordinates, accesible: f.properties.accesible })))

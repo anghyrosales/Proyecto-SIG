@@ -1,0 +1,9 @@
+/* Ventana de inicio de sesión. */
+/* ---------- ventana modal (inicio de sesión) ---------- */
+.modal { position: fixed; inset: 0; z-index: 2000; background: rgb(2 6 23 / 0.7); display: grid; place-items: center; padding: 14px; }
+.modal-caja { background: var(--panel); border: 1px solid var(--borde); border-radius: 16px; width: min(420px, 100%); padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.modal-caja header { display: flex; justify-content: space-between; align-items: center; }
+.modal-caja h2 { margin: 0; font-size: 18px; }
+
+.pantalla-error { display: grid; place-content: center; height: 100dvh; padding: 20px; text-align: center; color: var(--suave); }
+.pantalla-error h1 { color: var(--texto); font-size: 20px; }

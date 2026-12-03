@@ -1,24 +1,12 @@
-// Capa de datos. Si hay VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY, todo sale
-// de Supabase (PostGIS hace las consultas). Si no, la app arranca en MODO DEMO
-// con public/demo/capas.json (ubicaciones ficticias) y calcula en el navegador.
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+// Lectura de datos: capas del mapa, búsqueda, consultas espaciales y rutas.
+// Con Supabase, las consultas las resuelve PostGIS (funciones RPC del modelo y
+// de la migración 20261202000000_app_facultades.sql). Sin base, se usa
+// public/demo/capas.json y los cálculos se hacen en el navegador.
 import type { LineString } from 'geojson'
-import {
-  distancia, distanciaAPoligono, dentroDe, normalizar, rutaMasCorta,
-} from './geo'
-import type { Red } from './osm'
-import type {
-  Capas, Cercano, LonLat, ResultadoBusqueda, ResultadoEspacial, ResultadoRuta,
-} from './tipos'
-
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
-
-export const supabase: SupabaseClient | null = url && anonKey ? createClient(url, anonKey) : null
-export const MODO_DEMO = supabase === null
-
-export const GRUPO_ID = Number(import.meta.env.VITE_GRUPO_ID ?? 13)
-export const GRUPO_CODIGO = (import.meta.env.VITE_GRUPO_CODIGO as string | undefined) ?? 'DTIC'
+import { supabase } from '../config'
+import { distancia, distanciaAPoligono, dentroDe, normalizar, rutaMasCorta } from '../lib/geo'
+import type { Red } from '../lib/red'
+import type { Capas, Cercano, LonLat, ResultadoBusqueda, ResultadoEspacial, ResultadoRuta } from '../lib/tipos'
 
 export function urlFoto(ruta: string | null): string | null {
   if (!ruta) return null

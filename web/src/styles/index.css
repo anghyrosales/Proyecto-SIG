@@ -1,0 +1,7 @@
+/* Estilos de la app, en el orden en que se aplican. */
+@import './base.css';
+@import './paneles.css';
+@import './mapa.css';
+@import './modal.css';
+@import './celular.css';
+@import './edicion.css';

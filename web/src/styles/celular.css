@@ -1,0 +1,23 @@
+/* Ajustes para pantallas angostas (celular). */
+/* ---------- celular ---------- */
+@media (max-width: 800px) {
+  .app, .app.panel-cerrado { grid-template-columns: 1fr; grid-template-areas: 'barra' 'demo' 'mapa'; }
+  .lateral {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 58dvh; border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 30px rgb(0 0 0 / 0.3); border-right: 0;
+  }
+  .marca span { display: none; }
+  .barra { flex-wrap: nowrap; }
+  .leyenda { bottom: 46px; max-height: 40%; }
+  .selector-estilo button { padding: 6px 8px; }
+  .boton-limpiar { top: 56px; }
+  .estado-base { font-size: 11px; }
+  .app:not(.panel-cerrado) .leyenda, .app:not(.panel-cerrado) .ficha { display: none; }
+  .ficha .acciones { grid-template-columns: 1fr 1fr; }
+}
+
+.corregir { width: 100%; margin: 4px 0 8px; }
+.corregir-caja { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 10px; padding: 10px; border: 1px dashed #475569; border-radius: 10px; }
+.corregir-caja label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--suave); }
+.corregir-caja label.check { flex-direction: row; color: var(--texto); }
+.campo.sql { font-family: ui-monospace, monospace; font-size: 11px; resize: vertical; }

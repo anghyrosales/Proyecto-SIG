@@ -1,0 +1,50 @@
+/* Modo edición: botón de sesión, marcar lugar, formularios y ubicación de unidades. */
+/* ---------- edición ---------- */
+.boton-sesion {
+  display: flex; align-items: center; gap: 6px; background: rgb(255 255 255 / 0.12); color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.25); border-radius: 999px; padding: 7px 12px; font-size: 13px; white-space: nowrap;
+}
+.boton-sesion.on { background: #166534; border-color: #4ade80; }
+.boton-marcar {
+  position: absolute; z-index: 900; left: 50%; transform: translateX(-50%); bottom: 48px; border: 0; border-radius: 999px;
+  background: #16a34a; color: #fff; font-weight: 700; padding: 11px 20px; font-size: 14px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.45);
+}
+.boton-marcar.activo { background: #facc15; color: #111; }
+.editor {
+  position: absolute; z-index: 1001; right: 12px; top: 56px; bottom: 12px; width: min(380px, calc(100% - 24px)); overflow: auto;
+  background: rgb(15 23 42 / 0.97); border: 1px solid var(--borde); border-top: 5px solid #16a34a; border-radius: 14px;
+  padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 9px; box-shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+}
+.editor header { display: flex; justify-content: space-between; gap: 10px; }
+.editor header small { color: #4ade80; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
+.editor h2 { margin: 2px 0 0; font-size: 17px; }
+.etq { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--suave); }
+.campo.mono { font-family: ui-monospace, monospace; }
+textarea.campo { resize: vertical; }
+button.enlace { background: none; border: 0; color: #93c5fd; text-decoration: underline; padding: 0; font-size: inherit; }
+button.sec.peligro { color: #fca5a5; border-color: #7f1d1d; }
+button.sec.mini { padding: 4px 9px; font-size: 12px; }
+.botones-edicion { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.nota-caja { margin: 0; font-size: 12px; background: #1e293b; border-left: 3px solid #facc15; padding: 7px 9px; border-radius: 6px; }
+.pin-borrador span {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #16a34a; color: #fff;
+  font-size: 18px; font-weight: 800; border: 3px solid #fff; box-shadow: 0 0 0 8px rgb(22 163 74 / 0.35), 0 4px 12px rgb(0 0 0 / 0.5); cursor: grab;
+}
+.toast {
+  position: absolute; z-index: 1002; left: 50%; transform: translateX(-50%); top: 60px; background: #0f172a; color: #fff;
+  border: 1px solid #4ade80; border-radius: 999px; padding: 8px 16px; font-size: 13px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.4);
+}
+@media (max-width: 800px) {
+  .boton-sesion span { display: none; }
+  .editor { top: auto; height: 70dvh; right: 0; left: 0; bottom: 0; width: 100%; border-radius: 16px 16px 0 0; }
+  .boton-marcar { bottom: 52px; }
+}
+
+.botones-ubicar { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.botones-ubicar button:disabled { opacity: 0.45; }
+.subtitulo { margin: 10px 0 2px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--suave); }
+.fila-lugar { display: flex; align-items: center; gap: 6px; }
+.fila-lugar .item { flex: 1; }
+.ubicacion-unidad { border: 1px solid var(--borde); border-radius: 10px; padding: 8px 10px; background: #0b1324; }
+.ubicacion-unidad .subtitulo { margin-top: 0; color: #4ade80; }
+.ubicacion-unidad .dato { margin: 4px 0; font-size: 13px; justify-content: space-between; }

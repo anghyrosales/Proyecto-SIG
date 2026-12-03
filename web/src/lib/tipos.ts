@@ -190,3 +190,23 @@ export interface ResultadoRuta {
 
 export type LonLat = [number, number]
 export type FeatureAmbiente = Feature<Point, PropAmbiente>
+
+/* ---- Mapa ---- */
+
+/** Pedido de "volar" a un punto; n cambia en cada pedido. */
+export interface Foco { lon: number; lat: number; zoom?: number; n: number }
+export interface Etiqueta {
+  codigo: string
+  texto: string
+  sub?: string | null // código del edificio, en chico ("M236")
+  lon: number
+  lat: number
+  sel: Seleccion
+  propuesta: boolean
+  clase: 'lugar' | 'edificio' | 'propuesta'
+  elevar?: boolean // se sube un poco para no tapar la etiqueta de un lugar cercano
+}
+export type Estilo = 'noche' | 'satelite' | 'calles'
+
+/** Qué está esperando el mapa que el usuario toque. */
+export type ModoMapa = 'origen' | 'destino' | 'marcar' | 'edificio' | null

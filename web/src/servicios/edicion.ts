@@ -3,7 +3,7 @@
 // y aplican todas las reglas del modelo común; si algo no cumple, devuelven el
 // mensaje de la base, que se muestra tal cual al usuario.
 import type { Polygon } from 'geojson'
-import { supabase } from './api'
+import { supabase } from '../config'
 
 export interface DatosAmbiente {
   codigo: string
@@ -83,11 +83,3 @@ export async function iniciarSesion(correo: string, clave: string): Promise<void
 export async function cerrarSesion() {
   await supabase?.auth.signOut()
 }
-
-/** Convierte "a; b, c" en ["a","b","c"]. */
-export const aLista = (t: string) => t.split(/[;,\n]/).map((x) => x.trim()).filter(Boolean)
-
-/** Código válido del modelo: MAYÚSCULAS, números y guiones. */
-export const limpiarCodigo = (t: string) =>
-  t.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
-export const codigoValido = (t: string) => /^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(t)
