@@ -1,29 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import './index.css'
-import Apuntar from './components/Apuntar'
 import { FormAmbiente, FormEdificio, FormUnidad, ModalSesion } from './components/Editor'
 import Ficha from './components/Ficha'
 import Mapa, { type Etiqueta, type Foco } from './components/Mapa'
 import { Leyenda, PanelConsultas, PanelFacultades, PanelRuta, PanelTabla } from './components/Paneles'
 import { buscar, cargarCapas, GRUPO_CODIGO, GRUPO_ID, MODO_DEMO, ruta, supabase } from './lib/api'
 import { cerrarSesion, guardarEdificio } from './lib/edicion'
-import { dentroDe, distancia, distanciaALinea, distanciaAPoligono, normalizar } from './lib/geo'
+import { dentroDe, distancia, distanciaAPoligono, normalizar } from './lib/geo'
 import { edificioEsDe, etiquetaDe, indice, raizDe } from './lib/organigrama'
 import { cargarBase, centroAnillo, descargarComoArchivo, facultadDeNombre, redDeBase, type Base } from './lib/osm'
 import type { Capas, LonLat, ResultadoBusqueda, ResultadoRuta, Seleccion } from './lib/tipos'
 
 type Pestana = 'facultades' | 'consultas' | 'ruta' | 'tabla'
-
-function pitido() {
-  try {
-    const ctx = new AudioContext()
-    const o = ctx.createOscillator()
-    o.frequency.value = 880
-    o.connect(ctx.destination)
-    o.start()
-    o.stop(ctx.currentTime + 0.25)
-  } catch { /* sin audio */ }
-}
 
 export default function App() {
   const [capas, setCapas] = useState<Capas | null>(null)
@@ -38,7 +26,6 @@ export default function App() {
   const [resaltados, setResaltados] = useState<Set<string>>(new Set())
   const [soloGrupo, setSoloGrupo] = useState(false)
   const [yo, setYo] = useState<LonLat | null>(null)
-  const [apuntando, setApuntando] = useState(false)
 
   // búsqueda
   const [q, setQ] = useState('')
@@ -64,9 +51,6 @@ export default function App() {
   const [accesible, setAccesible] = useState(false)
   const [rutaRes, setRutaRes] = useState<ResultadoRuta | null>(null)
   const [cargandoRuta, setCargandoRuta] = useState(false)
-  const [guiando, setGuiando] = useState(false)
-  const [desvio, setDesvio] = useState<number | null>(null)
-  const ultimoAviso = useRef(0)
 
   useEffect(() => {
     cargarCapas().then(setCapas).catch((e) => setError(String(e.message ?? e)))
@@ -312,23 +296,6 @@ export default function App() {
     return () => clearTimeout(t)
   }, [q, baseVisible])
 
-  // Modo guía (punto 22, opción 2): alarma si se sale del camino.
-  useEffect(() => {
-    if (!guiando || !rutaRes?.ruta || !navigator.geolocation) return
-    const id = navigator.geolocation.watchPosition((pos) => {
-      const ll: LonLat = [pos.coords.longitude, pos.coords.latitude]
-      setYo(ll)
-      const d = distanciaALinea(ll, rutaRes.ruta!.coordinates)
-      setDesvio(d)
-      if (d > 15 && Date.now() - ultimoAviso.current > 5000) {
-        ultimoAviso.current = Date.now()
-        navigator.vibrate?.([300, 100, 300])
-        pitido()
-      }
-    }, undefined, { enableHighAccuracy: true, maximumAge: 1000 })
-    return () => navigator.geolocation.clearWatch(id)
-  }, [guiando, rutaRes])
-
   function ir(s: Seleccion, ll: LonLat) {
     setSel(s)
     setFoco({ lon: ll[0], lat: ll[1], n: Date.now() })
@@ -450,8 +417,7 @@ export default function App() {
               setDestino={(ll, n) => { setDestinoLL(ll); setDestinoNombre(n); setRutaRes(null) }}
               eligiendo={eligiendo} setEligiendo={setEligiendo} accesible={accesible} setAccesible={setAccesible}
               rutaRes={rutaRes} calcular={calcular} cargando={cargandoRuta}
-              limpiar={() => { setOrigen(null); setDestinoLL(null); setDestinoNombre(''); setRutaRes(null); setGuiando(false) }}
-              guiando={guiando} setGuiando={setGuiando} desvio={desvio}
+              limpiar={() => { setOrigen(null); setDestinoLL(null); setDestinoNombre(''); setRutaRes(null) }}
             />
           )}
           {pestana === 'tabla' && <PanelTabla capas={capas} base={baseVisible} onIr={ir} />}
@@ -489,7 +455,6 @@ export default function App() {
           <button className={`boton-marcar ${eligiendo === 'marcar' ? 'activo' : ''}`} onClick={() => setEligiendo(eligiendo === 'marcar' ? null : 'marcar')}>➕ Marcar lugar</button>
         )}
         {aviso && <div className="toast">{aviso}</div>}
-        <button className="boton-apuntar" onClick={() => setApuntando(true)}>📱 Apuntar</button>
         {resaltados.size > 0 && (
           <button className="boton-limpiar" onClick={() => setResaltados(new Set())}>Quitar resaltado ({resaltados.size})</button>
         )}
@@ -539,7 +504,6 @@ export default function App() {
       </main>
 
       {verSesion && <ModalSesion onCerrar={() => setVerSesion(false)} />}
-      {apuntando && <Apuntar capas={capas} base={baseVisible} onCerrar={() => setApuntando(false)} onIr={ir} onYo={setYo} />}
     </div>
   )
 }

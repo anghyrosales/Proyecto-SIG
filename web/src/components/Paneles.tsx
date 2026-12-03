@@ -306,9 +306,6 @@ export function PanelRuta(p: {
   calcular: () => void
   limpiar: () => void
   cargando: boolean
-  guiando: boolean
-  setGuiando: (b: boolean) => void
-  desvio: number | null
 }) {
   const destinos = useMemo(() => [
     ...p.capas.ambientes.features.map((f) => ({ cod: f.properties.codigo, nom: f.properties.nombre, ll: f.geometry.coordinates as LonLat, grupo: 'Oficinas y ambientes' })),
@@ -330,7 +327,7 @@ export function PanelRuta(p: {
 
   return (
     <section className="panel">
-      <p className="ayuda">Camino más corto por los senderos (Dijkstra con pgRouting) y los <b>extintores, botiquines y salidas</b> que hay a lo largo del camino.</p>
+      <p className="ayuda">Camino más corto a pie por los senderos del campus (algoritmo de Dijkstra; en la base, con pgRouting).</p>
 
       <h3><span className="pin origen">A</span> Desde</h3>
       <p className="coord">{fmt(p.origen)}</p>
@@ -373,21 +370,6 @@ export function PanelRuta(p: {
         <div className="res-ruta">
           <p className="grande">{p.rutaRes.longitud_m} m <small>· ~{minutos} min a pie</small></p>
           {p.rutaRes.fuente && <p className="ayuda">Red usada: {p.rutaRes.fuente}</p>}
-          {p.rutaRes.seguridad && p.rutaRes.seguridad.length > 0 ? (
-            <>
-              <p><b>En el camino (a menos de 25 m):</b></p>
-              <ul>{p.rutaRes.seguridad.map((s) => <li key={s.codigo}>{EMOJI_PUNTO[s.tipo] ?? '•'} {s.nombre}</li>)}</ul>
-            </>
-          ) : <p className="ayuda">No hay extintores ni botiquines cargados junto a este camino.</p>}
-          <label className="check">
-            <input type="checkbox" checked={p.guiando} onChange={(e) => p.setGuiando(e.target.checked)} />
-            🔔 Modo guía: avisar (vibración y sonido) si me salgo más de 15 m del camino
-          </label>
-          {p.guiando && p.desvio != null && (
-            <p className={p.desvio > 15 ? 'alerta' : 'ok'}>
-              {p.desvio > 15 ? `⚠ Se salió del camino: ${Math.round(p.desvio)} m` : `En el camino (a ${Math.round(p.desvio)} m)`}
-            </p>
-          )}
         </div>
       )}
     </section>

@@ -185,7 +185,6 @@ export interface ResultadoRuta {
   motivo?: string
   longitud_m?: number
   ruta?: LineString
-  seguridad?: { codigo: string; tipo: string; nombre: string; geom: Point }[]
   fuente?: string
 }
 

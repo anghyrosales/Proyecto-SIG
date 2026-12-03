@@ -34,8 +34,8 @@ export function ModalSesion({ onCerrar }: { onCerrar: () => void }) {
     }
   }
   return (
-    <div className="apuntar" onClick={onCerrar}>
-      <form className="apuntar-caja" onClick={(e) => e.stopPropagation()} onSubmit={entrar}>
+    <div className="modal" onClick={onCerrar}>
+      <form className="modal-caja" onClick={(e) => e.stopPropagation()} onSubmit={entrar}>
         <header>
           <h2>🔐 Ingresar para editar</h2>
           <button type="button" className="cerrar" onClick={onCerrar} aria-label="Cerrar">×</button>

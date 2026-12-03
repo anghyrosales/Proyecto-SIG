@@ -171,12 +171,11 @@ i.punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; ma
 .leyenda i.linea { width: 16px; height: 4px; border-radius: 2px; }
 .leyenda .emojis { font-size: 11px; letter-spacing: -2px; }
 
-.boton-apuntar, .boton-limpiar {
+.boton-limpiar {
   position: absolute; z-index: 900; border: 0; border-radius: 999px; font-weight: 600;
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
 }
-.boton-apuntar { right: 56px; top: 10px; background: var(--guinda); color: #fff; padding: 10px 16px; }
-.boton-limpiar { right: 56px; top: 58px; background: #fef9c3; color: #111; padding: 7px 12px; font-size: 12px; }
+.boton-limpiar { right: 56px; top: 10px; background: #fef9c3; color: #111; padding: 7px 12px; font-size: 12px; }
 .aviso-elegir {
   position: absolute; z-index: 900; top: 12px; left: 50%; transform: translateX(-50%);
   background: #111827; color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 13px;
@@ -223,26 +222,11 @@ i.punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; ma
 .maplibregl-ctrl-scale { background: rgb(15 23 42 / 0.7); color: #e2e8f0; border-color: #e2e8f0; }
 .nota { color: var(--suave); font-size: 11.5px; }
 
-/* ---------- apuntar (punto 21) ---------- */
-.apuntar { position: fixed; inset: 0; z-index: 2000; background: rgb(2 6 23 / 0.7); display: grid; place-items: center; padding: 14px; }
-.apuntar-caja { background: var(--panel); border: 1px solid var(--borde); border-radius: 16px; width: min(420px, 100%); padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 10px; }
-.apuntar-caja header { display: flex; justify-content: space-between; align-items: center; }
-.apuntar-caja h2 { margin: 0; font-size: 18px; }
-.brujula { position: relative; width: 160px; height: 160px; margin: 6px auto; border-radius: 50%; background: radial-gradient(circle, #1e293b 55%, #334155 56%); }
-.rosa { position: absolute; inset: 0; transition: transform 0.15s linear; }
-.rosa span { position: absolute; left: 50%; top: 50%; width: 24px; margin: -9px 0 0 -12px; text-align: center; font-size: 12px; font-weight: 700; color: var(--suave); }
-.rosa span:first-child { color: #dc2626; }
-.aguja { position: absolute; left: 50%; top: 14px; width: 0; height: 0; margin-left: -9px; border: 9px solid transparent; border-bottom: 56px solid var(--guinda); border-top: 0; }
-.grados { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: 20px; padding-top: 30px; }
-.rango { width: 100%; }
-.objetivos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.objetivos li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; border: 1px solid var(--borde); border-radius: 10px; padding: 8px 10px; }
-.objetivos li.primero { border-color: var(--guinda); background: #3b0d1f; }
-.objetivos li div { display: flex; flex-direction: column; font-size: 13px; }
-.objetivos li small { color: var(--suave); }
-.objetivos .dist { font-weight: 700; font-size: 13px; }
-.objetivos button { background: var(--guinda); color: #fff; border: 0; border-radius: 8px; padding: 6px 10px; }
-.apuntar .vacio { text-align: center; color: var(--suave); }
+/* ---------- ventana modal (inicio de sesión) ---------- */
+.modal { position: fixed; inset: 0; z-index: 2000; background: rgb(2 6 23 / 0.7); display: grid; place-items: center; padding: 14px; }
+.modal-caja { background: var(--panel); border: 1px solid var(--borde); border-radius: 16px; width: min(420px, 100%); padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.modal-caja header { display: flex; justify-content: space-between; align-items: center; }
+.modal-caja h2 { margin: 0; font-size: 18px; }
 
 .pantalla-error { display: grid; place-content: center; height: 100dvh; padding: 20px; text-align: center; color: var(--suave); }
 .pantalla-error h1 { color: var(--texto); font-size: 20px; }
@@ -258,8 +242,7 @@ i.punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; ma
   .barra { flex-wrap: nowrap; }
   .leyenda { bottom: 46px; max-height: 40%; }
   .selector-estilo button { padding: 6px 8px; }
-  .boton-apuntar { top: 56px; padding: 8px 13px; font-size: 13px; }
-  .boton-limpiar { top: 102px; }
+  .boton-limpiar { top: 56px; }
   .estado-base { font-size: 11px; }
   .app:not(.panel-cerrado) .leyenda, .app:not(.panel-cerrado) .ficha { display: none; }
   .ficha .acciones { grid-template-columns: 1fr 1fr; }

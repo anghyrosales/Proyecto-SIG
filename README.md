@@ -24,8 +24,7 @@ Cómo se modela (según el modelo común):
 | 🔎 **Buscador** (arriba) | "¿Dónde queda…?": busca por nombre, sigla, alias y servicios, sin importar tildes. Responde con texto **y** marca el punto | Consulta alfanumérica |
 | 🔎 **Consultas** | "¿Qué oficinas hay dentro de la sede X / el edificio Y?" (`ST_Contains`) y "¿Qué hay cerca de mí?" (`ST_DWithin`, GPS) | Consultas espaciales |
 | Ficha | Unidad, responsable, edificio, piso, cómo encontrarla, horario, teléfono, servicios, foto, llegada sin escaleras | Información alfanumérica completa |
-| 🧭 **Ruta** | Camino más corto (Dijkstra / pgRouting) desde mi ubicación, un punto del mapa o una entrada hasta la oficina; lista los extintores y botiquines del camino; opción solo sin gradas; **modo guía** que vibra si te sales 15 m | Punto 22 |
-| 📱 **Apuntar** | Con GPS + brújula del celular muestra la oficina o edificio al que se apunta (en la PC se simula con un control) | Punto 21 |
+| 🧭 **Ruta** | Camino más corto a pie (Dijkstra / pgRouting) desde mi ubicación, un punto del mapa o una entrada hasta el lugar; opción solo sin gradas | Cómo llegar |
 | 📋 **Tabla** | Tabla de infraestructura: ambientes, edificios y áreas con superficies (m²), resumen y descarga CSV | Producto final |
 | Leyenda | Sale de `v_leyenda` (un color por categoría) | Leyenda del plano |
 

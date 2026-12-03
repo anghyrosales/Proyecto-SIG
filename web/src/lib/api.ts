@@ -4,7 +4,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { LineString } from 'geojson'
 import {
-  distancia, distanciaALinea, distanciaAPoligono, dentroDe, normalizar, rutaMasCorta,
+  distancia, distanciaAPoligono, dentroDe, normalizar, rutaMasCorta,
 } from './geo'
 import type { Red } from './osm'
 import type {
@@ -130,31 +130,28 @@ export async function cercanos(lon: number, lat: number, radio = 100): Promise<C
 }
 
 /**
- * Punto 22: ruta más corta + elementos de seguridad cercanos.
- * Si la base ya tiene vías, la calcula PostGIS/pgRouting (función ruta()).
- * Si todavía no, usa la red de senderos reales de la capa base (OSM / QGIS).
+ * Camino más corto entre dos puntos.
+ * Si la base ya tiene vías, lo calcula PostGIS/pgRouting (función ruta()).
+ * Si todavía no, usa la red de senderos reales del mapa base (OSM / QGIS).
  */
-export async function ruta(o: LonLat, d: LonLat, soloAccesible: boolean, red: Red | null, radio = 25): Promise<ResultadoRuta> {
+export async function ruta(o: LonLat, d: LonLat, soloAccesible: boolean, red: Red | null): Promise<ResultadoRuta> {
   const c = cache!
-  const conSeguridad = (coords: LineString['coordinates']) => c.puntos.features
-    .filter((p) => p.properties.categoria === 'seguridad' && distanciaALinea(p.geometry.coordinates as LonLat, coords) <= radio)
-    .map((p) => ({ codigo: p.properties.codigo, tipo: p.properties.tipo, nombre: p.properties.nombre, geom: p.geometry }))
-
   if (c.vias.features.length > 0) {
     if (supabase) {
       const { data, error } = await supabase.rpc('ruta', {
-        o_lon: o[0], o_lat: o[1], d_lon: d[0], d_lat: d[1], solo_accesible: soloAccesible, radio_m: radio,
+        o_lon: o[0], o_lat: o[1], d_lon: d[0], d_lat: d[1], solo_accesible: soloAccesible, radio_m: 0,
       })
       if (error) throw error
-      return { ...(data as ResultadoRuta), fuente: 'Base de datos (pgRouting)' }
+      const r = data as ResultadoRuta
+      return { encontrada: r.encontrada, motivo: r.motivo, longitud_m: r.longitud_m, ruta: r.ruta, fuente: 'Base de datos (pgRouting)' }
     }
     const r = rutaMasCorta(c.vias.features.map((f) => ({ geom: f.geometry, accesible: f.properties.accesible })), o, d, soloAccesible)
     if (!r) return { encontrada: false, motivo: 'Los puntos no están conectados por la red.' }
-    return { encontrada: true, longitud_m: Math.round(r.longitud * 10) / 10, ruta: { type: 'LineString', coordinates: r.coords }, seguridad: conSeguridad(r.coords), fuente: 'Vías cargadas' }
+    return { encontrada: true, longitud_m: Math.round(r.longitud * 10) / 10, ruta: { type: 'LineString', coordinates: r.coords }, fuente: 'Vías cargadas' }
   }
-  if (!red || red.vacia) return { encontrada: false, motivo: 'Todavía no hay senderos: ni en la base ni en la capa base del mapa.' }
+  if (!red || red.vacia) return { encontrada: false, motivo: 'Todavía no hay senderos: ni en la base ni en el mapa base.' }
   const r = red.ruta(o, d, soloAccesible)
   if (!r) return { encontrada: false, motivo: 'Los puntos no están conectados por la red de senderos.' }
   const linea: LineString = { type: 'LineString', coordinates: r.coords }
-  return { encontrada: true, longitud_m: Math.round(r.longitud * 10) / 10, ruta: linea, seguridad: conSeguridad(r.coords), fuente: 'Senderos reales de la capa base (OpenStreetMap / QGIS)' }
+  return { encontrada: true, longitud_m: Math.round(r.longitud * 10) / 10, ruta: linea, fuente: 'Senderos del mapa base (OpenStreetMap / QGIS)' }
 }

@@ -1,5 +1,5 @@
 // Utilidades geográficas en el navegador (WGS84). Se usan en el modo demo y
-// en el modo "Apuntar con el celular". En modo Supabase los cálculos pesados
+// en las consultas del navegador. En modo Supabase los cálculos pesados
 // (rutas, consultas espaciales) los hace PostGIS.
 import type { LineString, MultiPolygon, Position } from 'geojson'
 import type { LonLat } from './tipos'
@@ -7,7 +7,6 @@ import type { LonLat } from './tipos'
 const R = 6_371_008.8
 
 const rad = (g: number) => (g * Math.PI) / 180
-const deg = (r: number) => (r * 180) / Math.PI
 
 /** Distancia en metros (haversine). */
 export function distancia(a: LonLat, b: LonLat): number {
@@ -15,19 +14,6 @@ export function distancia(a: LonLat, b: LonLat): number {
   const dLon = rad(b[0] - a[0])
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[1])) * Math.cos(rad(b[1])) * Math.sin(dLon / 2) ** 2
   return 2 * R * Math.asin(Math.sqrt(h))
-}
-
-/** Rumbo de a hacia b, en grados desde el norte (0–360). */
-export function rumbo(a: LonLat, b: LonLat): number {
-  const y = Math.sin(rad(b[0] - a[0])) * Math.cos(rad(b[1]))
-  const x = Math.cos(rad(a[1])) * Math.sin(rad(b[1])) - Math.sin(rad(a[1])) * Math.cos(rad(b[1])) * Math.cos(rad(b[0] - a[0]))
-  return (deg(Math.atan2(y, x)) + 360) % 360
-}
-
-/** Diferencia angular mínima entre dos rumbos (0–180). */
-export function difAngulo(a: number, b: number): number {
-  const d = Math.abs(a - b) % 360
-  return d > 180 ? 360 - d : d
 }
 
 /** Proyección local en metros alrededor de un origen (suficiente para un campus). */
@@ -71,18 +57,6 @@ export function dentroDe(p: LonLat, mp: MultiPolygon): boolean {
 export function distanciaAPoligono(p: LonLat, mp: MultiPolygon): number {
   if (dentroDe(p, mp)) return 0
   return Math.min(...mp.coordinates.flatMap((pol) => pol.map((anillo) => distanciaALinea(p, anillo))))
-}
-
-export function centroide(mp: MultiPolygon): LonLat {
-  const pts = mp.coordinates[0][0]
-  const n = pts.length - 1
-  let x = 0
-  let y = 0
-  for (let i = 0; i < n; i++) {
-    x += pts[i][0]
-    y += pts[i][1]
-  }
-  return [x / n, y / n]
 }
 
 export function longitudLinea(l: Position[]): number {
