@@ -55,3 +55,4 @@ tr.mio td:first-child { box-shadow: inset 3px 0 0 var(--acento); }
 tfoot td { font-weight: 700; background: var(--panel-2); }
 td.num { text-align: right; font-variant-numeric: tabular-nums; }
 i.punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+td small.campos { color: var(--suave); }

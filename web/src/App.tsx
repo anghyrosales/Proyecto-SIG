@@ -158,7 +158,7 @@ export default function App() {
               rutaRes={rutaA.resultado} calcular={rutaA.calcular} cargando={rutaA.cargando} limpiar={rutaA.limpiar}
             />
           )}
-          {pestana === 'tabla' && <PanelTabla capas={capas} base={baseVisible} onIr={ir} />}
+          {pestana === 'tabla' && <PanelTabla capas={capas} base={baseVisible} sesion={sesion} onIr={ir} />}
         </div>
       </aside>
 

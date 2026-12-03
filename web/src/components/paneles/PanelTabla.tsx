@@ -1,14 +1,47 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { GRUPO_ID } from '../../config'
 import { pisoCorto } from '../../lib/formato'
 import type { Base } from '../../lib/osm'
 import type { Capas, LonLat, Seleccion } from '../../lib/tipos'
+import { exportarShapefiles } from '../../servicios/exportar'
+import { camposCambiados, ultimosCambios, type Cambio } from '../../servicios/historial'
 
 /* -------------------------------------------------------------------------- */
 /* Tabla de infraestructura (producto final del enunciado)                     */
 /* -------------------------------------------------------------------------- */
-export default function PanelTabla(p: { capas: Capas; base: Base | null; onIr: (s: Seleccion, ll: LonLat) => void }) {
-  const [vista, setVista] = useState<'ambientes' | 'edificios' | 'areas' | 'resumen' | 'base'>(p.capas.ambientes.features.length ? 'ambientes' : 'base')
+type Vista = 'ambientes' | 'edificios' | 'areas' | 'resumen' | 'base' | 'cambios'
+const ICONO_ACCION = { crear: '➕', modificar: '✏️', borrar: '🗑️' }
+
+export default function PanelTabla(p: { capas: Capas; base: Base | null; sesion: boolean; onIr: (s: Seleccion, ll: LonLat) => void }) {
+  const [vista, setVista] = useState<Vista>(p.capas.ambientes.features.length ? 'ambientes' : 'base')
+  const [exportando, setExportando] = useState('')
+  const [cambios, setCambios] = useState<Cambio[] | null>(null)
+  const [errorCambios, setErrorCambios] = useState('')
+
+  useEffect(() => {
+    if (vista !== 'cambios' || !p.sesion) return
+    ultimosCambios().then(setCambios).catch((e) => setErrorCambios((e as Error).message))
+  }, [vista, p.sesion, p.capas])
+
+  async function shapefiles() {
+    setExportando('Generando…')
+    try {
+      const n = await exportarShapefiles(p.capas)
+      setExportando(`✓ ${n.ambiente} lugares, ${n.edificio} edificios`)
+    } catch (e) {
+      setExportando(`⚠ ${(e as Error).message}`)
+    }
+  }
+
+  function irA(tabla: Cambio['tabla'], codigo: string) {
+    if (tabla === 'ambiente') {
+      const f = p.capas.ambientes.features.find((x) => x.properties.codigo === codigo)
+      if (f) p.onIr({ capa: 'ambiente', codigo }, f.geometry.coordinates as LonLat)
+    } else if (tabla === 'edificio') {
+      const e = p.capas.edificios.features.find((x) => x.properties.codigo === codigo)
+      if (e) p.onIr({ capa: 'edificio', codigo }, [e.properties.lon, e.properties.lat])
+    }
+  }
   const c = p.capas
 
   const resumen = useMemo(() => {
@@ -47,7 +80,7 @@ export default function PanelTabla(p: { capas: Capas; base: Base | null; onIr: (
   return (
     <section className="panel">
       <div className="segmentado">
-        {(['ambientes', 'edificios', 'areas', 'resumen', 'base'] as const).map((v) => (
+        {(['ambientes', 'edificios', 'areas', 'resumen', 'base', ...(p.sesion ? ['cambios'] as const : [])] as const).map((v) => (
           <button key={v} className={vista === v ? 'on' : ''} onClick={() => setVista(v)}>{v === 'base' ? 'mapa base' : v}</button>
         ))}
       </div>
@@ -119,6 +152,31 @@ export default function PanelTabla(p: { capas: Capas; base: Base | null; onIr: (
             </table>
           )
         })()}
+        {vista === 'cambios' && (
+          errorCambios ? <p className="alerta">{errorCambios}</p>
+            : !cambios ? <p className="ayuda">Cargando…</p>
+              : cambios.length === 0 ? <p className="ayuda">Todavía no hay cambios registrados.</p>
+                : (
+                  <table>
+                    <thead><tr><th>Fecha</th><th>Quién</th><th>Qué</th></tr></thead>
+                    <tbody>
+                      {cambios.map((c) => {
+                        const campos = camposCambiados(c)
+                        return (
+                          <tr key={c.id} onClick={() => irA(c.tabla, c.codigo)} title={campos.length ? `Cambió: ${campos.join(', ')}` : ''}>
+                            <td>{new Date(c.creado_en).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                            <td>{c.usuario.split('@')[0]}</td>
+                            <td>
+                              {ICONO_ACCION[c.accion]} {c.tabla} <code>{c.codigo}</code>
+                              {campos.length > 0 && <small className="campos"> · {campos.slice(0, 4).join(', ')}{campos.length > 4 ? '…' : ''}</small>}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                )
+        )}
         {vista === 'resumen' && (
           <table>
             <thead><tr><th>Elemento</th><th>Cantidad</th></tr></thead>
@@ -134,7 +192,11 @@ export default function PanelTabla(p: { capas: Capas; base: Base | null; onIr: (
           </table>
         )}
       </div>
-      <button className="sec" onClick={csv}>⬇ Descargar ambientes (CSV)</button>
+      <div className="fila2">
+        <button className="sec" onClick={csv}>⬇ Lugares (CSV)</button>
+        <button className="sec" onClick={shapefiles} title="Capas con la plantilla de campos del modelo común, para ArcMap o QGIS">⬇ Shapefiles (ArcMap)</button>
+      </div>
+      {exportando && <p className="ayuda">{exportando}</p>}
     </section>
   )
 }
