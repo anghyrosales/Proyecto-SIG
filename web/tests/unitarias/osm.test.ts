@@ -12,6 +12,18 @@ describe('facultadDeNombre', () => {
   it('reconoce la sigla como palabra', () => {
     expect(facultadDeNombre('Módulo 236 - FICCT', facs)).toBe('FICCT')
   })
+  it('error corregido: las Facultades Integrales no se confunden con nombres comunes', () => {
+    const integrales: FacultadRef[] = [
+      { codigo: 'FINOR', sigla: 'FINOR', nombre: 'Facultad Integral del Norte', alias: ['Norte'] },
+      { codigo: 'FICHI', sigla: 'FICHI', nombre: 'Facultad Integral Chiquitana', alias: ['Chiquitana'] },
+    ]
+    // Casos reales del mapa base del campus:
+    expect(facultadDeNombre('Supermercado IC Norte', integrales)).toBeNull()
+    expect(facultadDeNombre('Torre Chiquitana', integrales)).toBeNull()
+    // Pero sí cuando el edificio dice que es la facultad:
+    expect(facultadDeNombre('Facultad Integral del Norte', integrales)).toBe('FINOR')
+    expect(facultadDeNombre('Facultad Integral Chiquitana - Decanatura', integrales)).toBe('FICHI')
+  })
   it('un alias suelto solo cuenta si el nombre dice "Facultad"', () => {
     expect(facultadDeNombre('Laboratorio de Ingeniería', facs)).toBeNull()
     expect(facultadDeNombre(null, facs)).toBeNull()

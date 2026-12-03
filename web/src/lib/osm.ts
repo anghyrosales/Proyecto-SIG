@@ -93,9 +93,14 @@ export function facultadDeNombre(nombre: string | null, facs: FacultadRef[]): st
     for (const s of [f.codigo, f.sigla].filter(Boolean).map((x) => limpio(x!))) {
       if (s.length >= 2 && n.includes(` ${s} `) && 1000 > puntos) { puntos = 1000; mejor = f.codigo }
     }
-    // nombre completo o alias (solo si el edificio dice "facultad" o es el nombre completo)
-    const completo = limpio(f.nombre.replace(/^Facultad (de |Integral (de |del )?)?/i, ''))
-    if (completo.length >= 5 && n.includes(` ${completo} `) && 500 + completo.length > puntos) { puntos = 500 + completo.length; mejor = f.codigo }
+    // Nombre completo sin "Facultad de…". Si queda una sola palabra ("Norte", "Chiquitana",
+    // en las Facultades Integrales), solo cuenta si el edificio dice "facultad": si no,
+    // "Supermercado IC Norte" o "Torre Chiquitana" pasarían por facultades.
+    const completo = limpio(f.nombre.replace(/^Facultad (de |Integral (de |del |de los )?)?/i, ''))
+    const variasPalabras = completo.includes(' ')
+    if (completo.length >= 5 && (variasPalabras || n.includes(' facultad ')) && n.includes(` ${completo} `) && 500 + completo.length > puntos) {
+      puntos = 500 + completo.length; mejor = f.codigo
+    }
     if (n.includes(' facultad ')) {
       for (const k of f.alias.map(limpio)) {
         if (k.length >= 5 && n.includes(` ${k} `) && k.length > puntos) { puntos = k.length; mejor = f.codigo }
