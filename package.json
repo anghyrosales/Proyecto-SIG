@@ -1,0 +1,14 @@
+{
+  "name": "proyecto-sig",
+  "private": true,
+  "description": "SIG UAGRM · Grupo 13 · DTIC y CPD facultativos",
+  "scripts": {
+    "postinstall": "npm install --prefix web",
+    "dev": "npm run dev --prefix web",
+    "build": "npm run build --prefix web",
+    "check": "npm run check --prefix web",
+    "test": "npm test --prefix web",
+    "test:db": "npm run test:db --prefix web",
+    "test:e2e": "npm run test:e2e --prefix web"
+  }
+}

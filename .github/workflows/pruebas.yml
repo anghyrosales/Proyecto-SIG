@@ -1,0 +1,59 @@
+# Corre todas las pruebas en cada push y pull request (pestaña "Actions" de GitHub).
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  web:
+    name: Web (tipos, unitarias, build y punta a punta)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+  base-de-datos:
+    name: Base de datos (migraciones y pruebas SQL)
+    runs-on: ubuntu-24.04
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sig_ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar PostgreSQL con PostGIS y pgRouting
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-16 postgresql-16-postgis-3 postgresql-16-pgrouting
+          sudo systemctl start postgresql
+          sudo -u postgres psql -q -c "alter user postgres password 'postgres'" -c "create database sig_ci"
+      - name: Aplicar migraciones y seeds (en orden)
+        run: |
+          export PGPASSWORD=postgres
+          psql -h localhost -U postgres -d sig_ci -v ON_ERROR_STOP=1 -q -f supabase/tests/preparar-ci.sql
+          for f in supabase/migrations/*.sql supabase/seed/01_facultades.sql supabase/seed/02_dtic_cpd.sql; do
+            echo "→ $f"
+            psql -h localhost -U postgres -d sig_ci -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run test:db
+        working-directory: web

@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -45,4 +46,7 @@ function fotoMapaBase(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), fotoMapaBase()],
+  test: {
+    include: ['tests/unitarias/**/*.test.ts'],
+  },
 })

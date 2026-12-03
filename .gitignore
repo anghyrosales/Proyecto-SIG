@@ -29,6 +29,7 @@ build/
 .env
 .env.*
 !.env.example
+!.env.e2e
 
 # Editores / SO
 .vscode/*
@@ -45,3 +46,7 @@ docs/transcripciones/
 # Supabase CLI
 supabase/.temp/
 supabase/.branches/
+
+# Resultados de las pruebas
+test-results/
+playwright-report/
